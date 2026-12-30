@@ -41,15 +41,53 @@ export const command = z.discriminatedUnion('action', [
   action('guest', { token }),
 ])
 export type Command = z.infer<typeof command>
-export interface Person { id: string; email: string; name: string }
-export interface DirectoryUser extends Person { suspended: boolean; workspaceAdmin: boolean }
-export interface Team { id: string; name: string; owner: boolean; admin: boolean; pending: number }
+export interface Person {
+  id: string
+  email: string
+  name: string
+}
+export interface DirectoryUser extends Person {
+  suspended: boolean
+  workspaceAdmin: boolean
+}
+export interface Team {
+  id: string
+  name: string
+  owner: boolean
+  admin: boolean
+  pending: number
+}
 export type AccessRole = ProjectRole | 'owner' | 'admin'
-export function isManager(role: AccessRole | null) { return role === 'owner' || role === 'admin' }
-export function managesTeam(team?: Team) { return !!(team?.owner || team?.admin) }
-export interface Project { id: string; teamId: string; name: string; color: number; role: AccessRole | null }
-export interface Design { role: AccessRole; id: string; projectId: string; name: string; importedAt: string; openedAt: string | null; bytes: number | null; thumbnail: string | null }
-export interface Invitation { id: string; projectId: string; email: string; role: ProjectRole; expiresAt: string }
+export function isManager(role: AccessRole | null) {
+  return role === 'owner' || role === 'admin'
+}
+export function managesTeam(team?: Team) {
+  return !!(team?.owner || team?.admin)
+}
+export interface Project {
+  id: string
+  teamId: string
+  name: string
+  color: number
+  role: AccessRole | null
+}
+export interface Design {
+  role: AccessRole
+  id: string
+  projectId: string
+  name: string
+  importedAt: string
+  openedAt: string | null
+  bytes: number | null
+  thumbnail: string | null
+}
+export interface Invitation {
+  id: string
+  projectId: string
+  email: string
+  role: ProjectRole
+  expiresAt: string
+}
 export interface Catalog {
   user: Person & { workspaceAdmin: boolean }
   teams: Team[]
@@ -62,10 +100,21 @@ export interface Catalog {
   guests: { id: string; fileId: string; expiresAt: string }[]
 }
 
-export const notificationKinds = ['joined', 'granted', 'changed', 'revoked', 'removed', 'promoted', 'demoted', 'ownership', 'fileChanged', 'fileRevoked'] as const
+export const notificationKinds = [
+  'joined',
+  'granted',
+  'changed',
+  'revoked',
+  'removed',
+  'promoted',
+  'demoted',
+  'ownership',
+  'fileChanged',
+  'fileRevoked',
+] as const
 export interface WorkspaceNotification {
   id: string
-  kind: typeof notificationKinds[number]
+  kind: (typeof notificationKinds)[number]
   team: string
   project: string | null
   projectId: string | null

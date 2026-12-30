@@ -18,7 +18,10 @@ let tail = Promise.resolve()
 
 async function run(id: string, ...args: string[]) {
   const { stdout } = await execute(process.execPath, [renderer, id, ...args], {
-    encoding: 'buffer', timeout: 60_000, maxBuffer: maxThumbnailBytes, env: {},
+    encoding: 'buffer',
+    timeout: 60_000,
+    maxBuffer: maxThumbnailBytes,
+    env: {},
   })
   return stdout
 }
@@ -26,11 +29,19 @@ async function run(id: string, ...args: string[]) {
 async function source(id: string) {
   const dir = '/state/figcraft/files/' + id + '/'
   const [snapshot, log, metadata] = await Promise.all([
-    stat(dir + 'snapshot.bin'), stat(dir + 'log.bin'), readFile(dir + 'meta.json', 'utf8'),
+    stat(dir + 'snapshot.bin'),
+    stat(dir + 'log.bin'),
+    readFile(dir + 'meta.json', 'utf8'),
   ])
   const seq: number = JSON.parse(metadata).seq
-  if (!Number.isSafeInteger(seq) || seq < 0 || log.size < 13 ||
-      log.size > 256 * 1024 ** 2 || snapshot.size > 512 * 1024 ** 2) throw Error('Invalid FigCraft state')
+  if (
+    !Number.isSafeInteger(seq) ||
+    seq < 0 ||
+    log.size < 13 ||
+    log.size > 256 * 1024 ** 2 ||
+    snapshot.size > 512 * 1024 ** 2
+  )
+    throw Error('Invalid FigCraft state')
   return { seq, logSize: log.size, stamp: [seq, snapshot.mtimeMs, log.mtimeMs, log.size].join(':') }
 }
 
@@ -71,9 +82,12 @@ export function refreshThumbnail(id: string) {
   if (!available || !/^[a-f0-9]{16}$/.test(id)) return Promise.resolve()
   const current = pending.get(id)
   if (current) return current
-  const task = tail.then(() => update(id)).catch(error => {
-    log.warn('thumbnail.refresh_failed', { reason: failureReason(error) })
-  }).finally(() => pending.delete(id))
+  const task = tail
+    .then(() => update(id))
+    .catch(error => {
+      log.warn('thumbnail.refresh_failed', { reason: failureReason(error) })
+    })
+    .finally(() => pending.delete(id))
   pending.set(id, task)
   tail = task
   return task

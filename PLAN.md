@@ -17,14 +17,14 @@ A personalized Online tab, device enrollment and direct publishing from Desktop 
 
 Teams own projects. A person can join multiple teams. The Workspace administrator manages all teams and accounts. Owners can delegate team administration. Ordinary members inherit project roles unless a design has an explicit per-user role or denial. Team membership alone grants no project access.
 
-| Role | Actions | FigCraft access |
-| --- | --- | --- |
-| Workspace admin | Manage accounts, all teams and all designs through a separate administration interface. | `edit` |
-| Team admin | Manage projects, designs and ordinary members in the assigned team. | `edit` |
-| Team owner | Manage members, projects, roles and design moves. Edit every team design. | `edit` |
-| Project editor | Create, import, rename and edit designs | `edit` |
-| Project commenter | View designs and join discussions | `comment` |
-| Project viewer | View designs | `view` |
+| Role              | Actions                                                                                 | FigCraft access |
+| ----------------- | --------------------------------------------------------------------------------------- | --------------- |
+| Workspace admin   | Manage accounts, all teams and all designs through a separate administration interface. | `edit`          |
+| Team admin        | Manage projects, designs and ordinary members in the assigned team.                     | `edit`          |
+| Team owner        | Manage members, projects, roles and design moves. Edit every team design.               | `edit`          |
+| Project editor    | Create, import, rename and edit designs                                                 | `edit`          |
+| Project commenter | View designs and join discussions                                                       | `comment`       |
+| Project viewer    | View designs                                                                            | `view`          |
 
 ## Web authentication and links
 

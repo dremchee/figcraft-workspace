@@ -7,8 +7,10 @@ import { chromium } from 'playwright'
 
 const qa = process.env.QA_DIR
 const base = qa ? 'http://127.0.0.1:4181' : 'http://127.0.0.1:4180'
-const admin = {email: process.env.OWNER_EMAIL || 'owner@workspace.local',
-  password: readFileSync((qa || '.local') + '/private/owner.password', 'utf8').trim()}
+const admin = {
+  email: process.env.OWNER_EMAIL || 'owner@workspace.local',
+  password: readFileSync((qa || '.local') + '/private/owner.password', 'utf8').trim(),
+}
 if (!qa && !process.env.TEST_DOCUMENT) throw Error('Use pnpm test:workspace or set TEST_DOCUMENT')
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const child = spawn('python3', ['-B', 'tests/desktop-auth/figcraft_profile.py'], { stdio: ['pipe', 'pipe', 'inherit'] })
@@ -37,23 +39,29 @@ async function login(role, owner, projectId) {
     await page.locator('#password').fill(admin.password)
     await page.getByText('Войти', { exact: true }).click()
   } else {
-    const {url} = await (await post(owner, {action:'invite', email: role + '@example.org', role, projectId})).json()
+    const { url } = await (
+      await post(owner, { action: 'invite', email: role + '@example.org', role, projectId })
+    ).json()
     const token = new URL(url).hash.slice(1)
-    assert.ok((await post(page, {action:'register', token, name:role, password: crypto.randomUUID()})).ok())
-    assert.ok((await post(page, {action:'accept', token})).ok())
+    assert.ok((await post(page, { action: 'register', token, name: role, password: crypto.randomUUID() })).ok())
+    assert.ok((await post(page, { action: 'accept', token })).ok())
     await page.reload()
   }
   await page.locator('.profile').waitFor()
   return page
 }
 async function web(page, id, access) {
-  await page.locator('article').filter({ has: page.locator('a[href="/view/' + id + '"]') }).locator('.more').click()
-  await page.getByRole('menuitem',{name:'Открыть в браузере'}).click()
+  await page
+    .locator('article')
+    .filter({ has: page.locator('a[href="/view/' + id + '"]') })
+    .locator('.more')
+    .click()
+  await page.getByRole('menuitem', { name: 'Открыть в браузере' }).click()
   await page.locator('iframe').waitFor()
   const frame = page.frames()[1]
   await frame.waitForFunction(() => window.figcraft)
-  const call = (name, params = {}) => frame.evaluate(([name, params]) =>
-    window.figcraft.execute(name, params), [name, params])
+  const call = (name, params = {}) =>
+    frame.evaluate(([name, params]) => window.figcraft.execute(name, params), [name, params])
   await until(async () => (await call('collab.peers')).status === 'live', 'web join')
   const state = await call('collab.peers')
   assert.equal(state.access, access)
@@ -61,16 +69,18 @@ async function web(page, id, access) {
 }
 const rectangle = { x: 30, y: 30, width: 120, height: 85 }
 const marker = 'sync-' + Date.now()
-const post = (page, data) => page.request.post(base + '/api/workspace', {
-  headers: { origin: base }, data,
-})
+const post = (page, data) =>
+  page.request.post(base + '/api/workspace', {
+    headers: { origin: base },
+    data,
+  })
 try {
   let page = await login('owner')
   const fixture = process.env.TEST_DOCUMENT
   let id = fixture
   if (!id) {
-    await page.getByRole('button', {name:'Создать',exact:true}).click()
-    await page.getByRole('menuitem',{name:'Новый макет'}).click()
+    await page.getByRole('button', { name: 'Создать', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Новый макет' }).click()
     await page.getByLabel('Название макета').fill(marker)
     await page.locator('form').getByRole('button', { name: 'Создать макет', exact: true }).click()
     const card = page.locator('article').filter({ hasText: marker })
@@ -118,21 +128,23 @@ try {
     await until(async () => (await comment('collab.peers')).status !== 'live', 'demoted user disconnected')
     assert.equal((await desktop('collab.peers')).status, 'live')
     console.log('Demotion disconnected commenter, Desktop still live')
-    await post(commenter, {action:'logout'})
+    await post(commenter, { action: 'logout' })
     await commenter.context().close()
     const viewer = await login('viewer', reopened, projectId)
-    assert.equal((await post(viewer, {action:'create', name:marker, projectId})).status(), 403)
-    assert.equal((await (await post(viewer, {action:'open', fileId:id, editor:'desktop'})).json()).access, 'view')
-    await post(viewer, {action:'logout'})
+    assert.equal((await post(viewer, { action: 'create', name: marker, projectId })).status(), 403)
+    assert.equal((await (await post(viewer, { action: 'open', fileId: id, editor: 'desktop' })).json()).access, 'view')
+    await post(viewer, { action: 'logout' })
     await viewer.context().close()
-    const previewResponse = reopened.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/workspace'))
+    const previewResponse = reopened.waitForResponse(
+      r => r.request().method() === 'POST' && r.url().endsWith('/api/workspace'),
+    )
     await reopened.goto(base + '/view/' + id)
     assert.equal((await (await previewResponse).json()).access, 'view')
     await reopened.locator('.snapshot.standalone').waitFor()
     await reopened.locator('.pan').waitFor()
     assert.equal(await reopened.locator('iframe').count(), 0)
     assert.ok(reopened.workers().some(w => w.url().endsWith('/viewer-engine.worker.js')))
-    await reopened.screenshot({path: '.local/view.png'})
+    await reopened.screenshot({ path: '.local/view.png' })
     // A missing engine should reuse this navigation's grant and open the Web embed.
     let opens = 0
     reopened.on('request', r => {
@@ -142,7 +154,7 @@ try {
     await reopened.reload()
     await reopened.locator('iframe').waitFor()
     const frame = reopened.frames()[1]
-    await frame.waitForURL(base.replace('127.0.0.1','localhost') + '/figcraft/embed**')
+    await frame.waitForURL(base.replace('127.0.0.1', 'localhost') + '/figcraft/embed**')
     await reopened.locator('.pan').waitFor()
     const url = new URL(frame.url())
     assert.equal(url.pathname, '/figcraft/embed')
@@ -150,7 +162,9 @@ try {
     assert.equal(opens, 1)
     console.log('Default worker preview and single-grant Web fallback passed')
   }
-  const response = await page.context().request.post(base + '/api/workspace', {headers:{origin: base},data:{action:'logout'}})
+  const response = await page
+    .context()
+    .request.post(base + '/api/workspace', { headers: { origin: base }, data: { action: 'logout' } })
   assert.equal((await response.json()).pending, 0)
   await until(async () => (await desktop('collab.peers')).status !== 'live', 'disconnect')
   console.log('Logout disconnected Desktop')

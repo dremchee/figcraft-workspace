@@ -22,15 +22,25 @@ function choose(event: Event) {
 </script>
 <template>
   <main class="h-dvh flex flex-col">
-    <ViewerHeader back="/" :title="file?.name || t('viewer.local')"
-      :status="info && t('viewer.nodes', { n: info.nodes.toLocaleString(locale) })">
+    <ViewerHeader
+      back="/"
+      :title="file?.name || t('viewer.local')"
+      :status="info && t('viewer.nodes', { n: info.nodes.toLocaleString(locale) })"
+    >
       <label class="viewer-action btn primary cursor-pointer focus-within:ring" :title="t('viewer.choose')">
-        <Icon name="folder"/><span>{{ t('viewer.choose') }}</span>
-        <input type="file" :aria-label="t('viewer.choose')" accept=".figcraft" class="sr-only" style="width:1px; min-height:1px; padding:0" @change="choose">
+        <Icon name="folder" /><span>{{ t('viewer.choose') }}</span>
+        <input
+          type="file"
+          :aria-label="t('viewer.choose')"
+          accept=".figcraft"
+          class="sr-only"
+          style="width: 1px; min-height: 1px; padding: 0"
+          @change="choose"
+        />
       </label>
     </ViewerHeader>
     <div v-if="file" class="relative flex-1 overflow-hidden bg-neutral-900">
-      <PreviewControls :key="sequence" :engine="{ file, page }" @document="info = $event"/>
+      <PreviewControls :key="sequence" :engine="{ file, page }" @document="info = $event" />
     </div>
     <div v-else class="grid flex-1 place-content-center gap-3 text-center px-6">
       <h1>{{ t('viewer.title') }}</h1>

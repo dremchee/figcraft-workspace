@@ -3,11 +3,15 @@ import { resolve } from 'node:path'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 
-const origin = z.string().trim().refine(value => {
-  const url = URL.parse(value)
-  if (!url || !/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) return false
-  return url.protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-}).transform(value => new URL(value).origin)
+const origin = z
+  .string()
+  .trim()
+  .refine(value => {
+    const url = URL.parse(value)
+    if (!url || !/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) return false
+    return url.protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+  })
+  .transform(value => new URL(value).origin)
 
 const settings = z.strictObject({
   origin: origin.optional(),
@@ -37,8 +41,14 @@ export async function loadWorkspaceConfig(env: NodeJS.ProcessEnv = process.env) 
   const { config, layers } = await loadConfig({
     configFile: file,
     configFileRequired: Boolean(env.WORKSPACE_CONFIG),
-    rcFile: false, dotenv: false, envName: false, extend: false, giget: false,
-    import: async () => { throw Error('Executable configuration is disabled') },
+    rcFile: false,
+    dotenv: false,
+    envName: false,
+    extend: false,
+    giget: false,
+    import: async () => {
+      throw Error('Executable configuration is disabled')
+    },
     defaults: {
       ownerEmail: 'owner@workspace.local',
       logLevel: 3,
@@ -49,11 +59,15 @@ export async function loadWorkspaceConfig(env: NodeJS.ProcessEnv = process.env) 
       ownerEmail: env.OWNER_EMAIL || undefined,
       logLevel: env.CONSOLA_LEVEL ? Number(env.CONSOLA_LEVEL) : undefined,
       postgres: {
-        host: env.PGHOST || undefined, port: env.PGPORT ? Number(env.PGPORT) : undefined,
-        user: env.PGUSER || undefined, database: env.PGDATABASE || undefined,
+        host: env.PGHOST || undefined,
+        port: env.PGPORT ? Number(env.PGPORT) : undefined,
+        user: env.PGUSER || undefined,
+        database: env.PGDATABASE || undefined,
       },
     },
-  }).catch(() => { throw Error('Cannot read Workspace JSON configuration') })
+  }).catch(() => {
+    throw Error('Cannot read Workspace JSON configuration')
+  })
   // Defaults can otherwise conceal a malformed postgres block or null values.
   const source = layers?.find(layer => layer.configFile === file)
   if (source || env.WORKSPACE_CONFIG) validate(fileSettings, source?.config)
@@ -63,12 +77,18 @@ export async function loadWorkspaceConfig(env: NodeJS.ProcessEnv = process.env) 
 }
 
 // Keep credentials out of c12 layers. An explicitly mounted secret always wins.
-export function secret(key: 'PGPASSWORD' | 'BETTER_AUTH_SECRET' | 'OWNER_PASSWORD', env: NodeJS.ProcessEnv = process.env) {
+export function secret(
+  key: 'PGPASSWORD' | 'BETTER_AUTH_SECRET' | 'OWNER_PASSWORD',
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const path = env[key + '_FILE'] || (key === 'OWNER_PASSWORD' ? '/run/private/owner.password' : undefined)
   let value = env[key]
   if (path) {
-    try { value = readFileSync(path, 'utf8').trim() }
-    catch { throw Error('Cannot read ' + key + '_FILE') }
+    try {
+      value = readFileSync(path, 'utf8').trim()
+    } catch {
+      throw Error('Cannot read ' + key + '_FILE')
+    }
   }
   if (!value) throw Error('Missing ' + key)
   return value

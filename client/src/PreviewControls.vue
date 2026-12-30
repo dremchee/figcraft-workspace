@@ -34,18 +34,21 @@ let worker: Worker | undefined
 let port: MessagePort | undefined
 let observer: ResizeObserver | undefined
 let animation = 0
-const timeout = setTimeout(() => {
-  if (props.engine) return useNative()
-  if (loading.value) emit('fallback')
-  else if (!ready.value) useNative()
-}, props.engine ? 90000 : 30000)
+const timeout = setTimeout(
+  () => {
+    if (props.engine) return useNative()
+    if (loading.value) emit('fallback')
+    else if (!ready.value) useNative()
+  },
+  props.engine ? 90000 : 30000,
+)
 
 function send(message: RenderMessage, transfer: Transferable[] = []) {
   worker?.postMessage(message, transfer)
 }
 function viewport() {
   const box = pad.value!
-  return { vw:box.clientWidth, vh:box.clientHeight, ratio:Math.min(2, devicePixelRatio) }
+  return { vw: box.clientWidth, vh: box.clientHeight, ratio: Math.min(2, devicePixelRatio) }
 }
 function closeSession() {
   sessionClosed.value = true
@@ -69,11 +72,11 @@ function useNative() {
     else error.value = t('errors.render')
   }
 }
-function applyView(id:number, updated:View) {
+function applyView(id: number, updated: View) {
   if (id !== revision || native.value) return
   view = updated
   if (!initial) initial = view
-  camera = { cx:view.cx, cy:view.cy, zoom:view.zoom }
+  camera = { cx: view.cx, cy: view.cy, zoom: view.zoom }
   moving.value = false
   flushPending()
 }
@@ -86,23 +89,37 @@ function attach() {
       case 'ready':
         loading.value = false
         break
-      case 'display': applyView(data.id, data.view); break
-      case 'document': info.value = data.info; emit('document', data.info); break
-      case 'native': useNative(); break
-      case 'failed': useNative(); break
-      case 'closed': closeSession(); break
+      case 'display':
+        applyView(data.id, data.view)
+        break
+      case 'document':
+        info.value = data.info
+        emit('document', data.info)
+        break
+      case 'native':
+        useNative()
+        break
+      case 'failed':
+        useNative()
+        break
+      case 'closed':
+        closeSession()
+        break
     }
   }
   try {
     const canvas = surface.value!.transferControlToOffscreen()
-    worker = new Worker(new URL('./preview/paint.worker.ts', import.meta.url), {type:'module'})
-    worker.onmessage = ({data}) => {
+    worker = new Worker(new URL('./preview/paint.worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data }) => {
       if (data.type !== 'decoded') return useNative()
       if (native.value || !pad.value) return
       if (props.engine) {
         if (data.overview && data.id === revision) initial = data.view
         applyView(data.id, data.view)
-        if (data.id === revision) { loading.value = false; schedulePaint() }
+        if (data.id === revision) {
+          loading.value = false
+          schedulePaint()
+        }
       }
       if (!ready.value) {
         clearTimeout(timeout)
@@ -116,19 +133,19 @@ function attach() {
           width = pad.value.clientWidth
           height = pad.value.clientHeight
           if (props.engine) schedulePaint()
-          if (!moving.value) port?.postMessage({ id: ++revision, viewport:viewport() })
+          if (!moving.value) port?.postMessage({ id: ++revision, viewport: viewport() })
         })
         observer.observe(pad.value!)
       }
     }
     worker.onerror = useNative
     const images = new MessageChannel()
-    send({type:'init', canvas, images:images.port1}, [canvas, images.port1])
+    send({ type: 'init', canvas, images: images.port1 }, [canvas, images.port1])
     ports.push(images.port2)
     if (props.engine) {
-      renderer = new Worker('/viewer-engine.worker.js', {type:'module'})
+      renderer = new Worker('/viewer-engine.worker.js', { type: 'module' })
       renderer.onerror = useNative
-      renderer.postMessage({...props.engine, viewport:viewport()}, ports)
+      renderer.postMessage({ ...props.engine, viewport: viewport() }, ports)
       return
     }
   } catch {
@@ -146,25 +163,31 @@ function schedulePaint() {
     const width = pad.value.clientWidth
     const height = pad.value.clientHeight
     const ratio = props.engine
-      ? Math.min(viewport().ratio, 3072 / Math.max(width,height), Math.sqrt(6000000 / (width*height)))
+      ? Math.min(viewport().ratio, 3072 / Math.max(width, height), Math.sqrt(6000000 / (width * height)))
       : Math.min(devicePixelRatio, 1.5, 2048 / Math.max(width, height))
-    send({type:'move', camera, width:Math.round(width * ratio), height:Math.round(height * ratio),
-      density: props.engine ? ratio : width / view.vw * ratio})
+    send({
+      type: 'move',
+      camera,
+      width: Math.round(width * ratio),
+      height: Math.round(height * ratio),
+      density: props.engine ? ratio : (width / view.vw) * ratio,
+    })
   })
 }
 function commit(cachedOnly = false) {
-  if (!pointers.size && moving.value && !native.value) port?.postMessage({ id:revision, camera, viewport:viewport(), cachedOnly })
+  if (!pointers.size && moving.value && !native.value)
+    port?.postMessage({ id: revision, camera, viewport: viewport(), cachedOnly })
 }
 function flushPending() {
   if (!ready.value || !camera) return
-  const {x, y, scale} = pending
-  pending = { x:0, y:0, scale:1 }
+  const { x, y, scale } = pending
+  pending = { x: 0, y: 0, scale: 1 }
   if (x || y || scale !== 1) transform(x, y, scale)
 }
 function transform(x: number, y: number, factor = 1, anchor = { x: 0, y: 0 }) {
   if (!pad.value || native.value) return
   if (!ready.value || !camera) {
-    const scale = Math.max(.001, Math.min(256, pending.scale * factor))
+    const scale = Math.max(0.001, Math.min(256, pending.scale * factor))
     const ratio = scale / pending.scale
     pending = {
       x: (pending.x - anchor.x) * ratio + anchor.x + x,
@@ -173,12 +196,12 @@ function transform(x: number, y: number, factor = 1, anchor = { x: 0, y: 0 }) {
     }
     return
   }
-  const zoom = Math.min(256, Math.max(Math.min(.001, initial.zoom), camera.zoom * factor))
+  const zoom = Math.min(256, Math.max(Math.min(0.001, initial.zoom), camera.zoom * factor))
   const unit = props.engine ? 1 : view.vw / pad.value.clientWidth
   const correction = unit * (1 / camera.zoom - 1 / zoom)
   camera = {
-    cx:camera.cx + anchor.x * correction - x * unit / zoom,
-    cy:camera.cy + anchor.y * correction - y * unit / zoom,
+    cx: camera.cx + anchor.x * correction - (x * unit) / zoom,
+    cy: camera.cy + anchor.y * correction - (y * unit) / zoom,
     zoom,
   }
   moving.value = true
@@ -194,23 +217,25 @@ function transform(x: number, y: number, factor = 1, anchor = { x: 0, y: 0 }) {
   } else timer = setTimeout(commit, 180)
 }
 function fit() {
-  camera = {cx:initial.cx, cy:initial.cy, zoom:initial.zoom * Math.min(view.vw / initial.vw, view.vh / initial.vh)}
+  camera = { cx: initial.cx, cy: initial.cy, zoom: initial.zoom * Math.min(view.vw / initial.vw, view.vh / initial.vh) }
   transform(0, 0)
 }
 function selectPage(page: number) {
   if (loading.value || info.value?.active === page) return
   clearTimeout(timer)
   loading.value = true
-  port?.postMessage({ id: ++revision, viewport:viewport(), page })
+  port?.postMessage({ id: ++revision, viewport: viewport(), page })
 }
-function retry() { location.reload() }
+function retry() {
+  location.reload()
+}
 function point(e: MouseEvent) {
   const r = pad.value!.getBoundingClientRect()
   return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }
 }
 function wheel(e: WheelEvent) {
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pad.value!.clientHeight : 1
-  if (e.ctrlKey || e.metaKey) transform(0, 0, Math.exp(-e.deltaY * unit * .005), point(e))
+  if (e.ctrlKey || e.metaKey) transform(0, 0, Math.exp(-e.deltaY * unit * 0.005), point(e))
   else if (e.shiftKey && !e.deltaX) transform(-e.deltaY * unit, 0)
   else transform(-e.deltaX * unit, -e.deltaY * unit)
 }
@@ -226,8 +251,10 @@ function move(e: PointerEvent) {
   const other = [...pointers.values()].find(p => p !== a)
   if (other) {
     const length = (p: Point) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y))
-    transform((b.x - a.x) / 2, (b.y - a.y) / 2, length(b) / length(a),
-      { x: (a.x + other.x) / 2, y: (a.y + other.y) / 2 })
+    transform((b.x - a.x) / 2, (b.y - a.y) / 2, length(b) / length(a), {
+      x: (a.x + other.x) / 2,
+      y: (a.y + other.y) / 2,
+    })
   } else transform(b.x - a.x, b.y - a.y)
   pointers.set(e.pointerId, b)
 }
@@ -237,7 +264,9 @@ function up(e: PointerEvent) {
   if (props.engine) commit()
   else timer = setTimeout(commit, 90)
 }
-onMounted(() => { if (props.engine) attach() })
+onMounted(() => {
+  if (props.engine) attach()
+})
 onUnmounted(() => {
   renderer?.terminate()
   clearTimeout(timeout)
@@ -250,32 +279,96 @@ onUnmounted(() => {
 </script>
 <template>
   <iframe v-if="src && !engine && !error" ref="frame" :src="src" title="FigCraft Web" class="layer" @load="attach" />
-  <canvas v-if="!native" ref="surface" aria-hidden="true" class="layer snapshot" :class="{moving, standalone:engine}" />
+  <canvas
+    v-if="!native"
+    ref="surface"
+    aria-hidden="true"
+    class="layer snapshot"
+    :class="{ moving, standalone: engine }"
+  />
   <template v-if="!native">
-    <div ref="pad" class="surface-input" :class="{pan:ready}" @wheel.prevent="wheel" @pointerdown="down" @pointermove="move"
-      @lostpointercapture="up" @pointercancel="up" @pointerup="up" @dblclick="transform(0, 0, 2, point($event))" />
+    <div
+      ref="pad"
+      class="surface-input"
+      :class="{ pan: ready }"
+      @wheel.prevent="wheel"
+      @pointerdown="down"
+      @pointermove="move"
+      @lostpointercapture="up"
+      @pointercancel="up"
+      @pointerup="up"
+      @dblclick="transform(0, 0, 2, point($event))"
+    />
     <div v-if="!loading && !ready" role="status" class="zoom px-3">{{ t('viewer.zoomLoading') }}</div>
-    <WorkspaceSelect v-if="info && info.pages > 1" variant="floating" class="absolute bottom-5 left-5 max-w-2/5"
-      :label="t('viewer.page')" :model-value="info.active" :items="pages" :disabled="loading" @update:model-value="selectPage"/>
+    <WorkspaceSelect
+      v-if="info && info.pages > 1"
+      variant="floating"
+      class="absolute bottom-5 left-5 max-w-2/5"
+      :label="t('viewer.page')"
+      :model-value="info.active"
+      :items="pages"
+      :disabled="loading"
+      @update:model-value="selectPage"
+    />
     <div v-if="ready" class="zoom">
       <button :aria-label="t('viewer.zoomOut')" @click="transform(0, 0, 0.75)">−</button>
       <button @click="fit">{{ t('viewer.fit') }}</button>
       <button :aria-label="t('viewer.zoomIn')" @click="transform(0, 0, 4 / 3)">+</button>
     </div>
   </template>
-  <div v-if="loading || error" class="layer grid place-content-center text-center gap-4 bg-[var(--bg)] text-[color:var(--text)]">
+  <div
+    v-if="loading || error"
+    class="layer grid place-content-center text-center gap-4 bg-[var(--bg)] text-[color:var(--text)]"
+  >
     <span role="status">{{ error || t('viewer.loading') }}</span>
-    <button v-if="error && engine && src && ready && !sessionClosed" class="btn" @click="emit('fallback')">{{ t('viewer.fallback') }}</button>
+    <button v-if="error && engine && src && ready && !sessionClosed" class="btn" @click="emit('fallback')">
+      {{ t('viewer.fallback') }}
+    </button>
     <button v-if="error" class="btn" @click="retry">{{ t('viewer.reconnect') }}</button>
   </div>
 </template>
 <style scoped>
-.layer { position:absolute; inset:0; width:100%; height:100%; border:0 }
-.snapshot { pointer-events:none; opacity:0 }
-.snapshot.moving, .snapshot.standalone { opacity:1 }
-.surface-input { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; overscroll-behavior: none }
-.pan:active { cursor: grabbing }
-.zoom { position: absolute; bottom: 20px; right: 20px; display: flex; padding: 3px; border-radius: 10px; background: var(--bg); box-shadow: 0 3px 16px #14132235 }
-.zoom button { padding: 6px 12px; border-radius: 7px }
-.zoom button:hover { background: var(--soft) }
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.snapshot {
+  pointer-events: none;
+  opacity: 0;
+}
+.snapshot.moving,
+.snapshot.standalone {
+  opacity: 1;
+}
+.surface-input {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  overscroll-behavior: none;
+}
+.pan:active {
+  cursor: grabbing;
+}
+.zoom {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 3px 16px #14132235;
+}
+.zoom button {
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.zoom button:hover {
+  background: var(--soft);
+}
 </style>

@@ -22,12 +22,14 @@ let revision = 0
 async function refresh() {
   const id = ++revision
   try {
-    const catalog = await request<Catalog | {user: null}>()
+    const catalog = await request<Catalog | { user: null }>()
     if (id !== revision) return
     data.value = catalog.user ? catalog : undefined
     ready.value = true
     error.value = ''
-  } catch (e) { if (id === revision) error.value = message(e) }
+  } catch (e) {
+    if (id === revision) error.value = message(e)
+  }
 }
 onMounted(refresh)
 onBeforeRouteUpdate(async to => {
@@ -38,10 +40,12 @@ onBeforeRouteUpdate(async to => {
 })
 async function logout() {
   try {
-    const { pending } = await request<{pending: number}>({ action: 'logout' })
+    const { pending } = await request<{ pending: number }>({ action: 'logout' })
     if (pending) window.alert(t('session.retry'))
     location.reload()
-  } catch (e) { error.value = message(e) }
+  } catch (e) {
+    error.value = message(e)
+  }
 }
 async function desktop(doc: Design) {
   selected.value = doc
@@ -51,7 +55,9 @@ async function desktop(doc: Design) {
     if (selected.value !== doc) return
     desktopUrl.value = editorDestination('desktop', grant.joinUrl)
     location.assign(desktopUrl.value)
-  } catch (e) { if (selected.value === doc) desktopError.value = message(e) }
+  } catch (e) {
+    if (selected.value === doc) desktopError.value = message(e)
+  }
 }
 
 function closeDesktopDialog() {
@@ -62,26 +68,56 @@ function closeDesktopDialog() {
 
 <template>
   <main v-if="error" class="login">
-    <div class="panel"><h2>{{ error }}</h2><a class="btn" href="/">{{ t('nav.home') }}</a></div>
+    <div class="panel">
+      <h2>{{ error }}</h2>
+      <a class="btn" href="/">{{ t('nav.home') }}</a>
+    </div>
   </main>
   <main v-else-if="!ready" class="login">{{ t('common.loading') }}</main>
   <RouterView v-else v-slot="{ Component }">
-    <component v-if="route.name === 'invite'" :is="Component" :key="route.fullPath" :user="data?.user" @logout="logout"/>
-    <AuthPanel v-else-if="!data" @logout="logout"/>
-    <component v-else-if="route.name === 'viewer'" :is="Component" :key="route.fullPath"/>
-    <component v-else :is="Component" :key="route.fullPath" :data="data" @logout="logout" @refresh="refresh" @desktop="desktop"/>
+    <component
+      v-if="route.name === 'invite'"
+      :is="Component"
+      :key="route.fullPath"
+      :user="data?.user"
+      @logout="logout"
+    />
+    <AuthPanel v-else-if="!data" @logout="logout" />
+    <component v-else-if="route.name === 'viewer'" :is="Component" :key="route.fullPath" />
+    <component
+      v-else
+      :is="Component"
+      :key="route.fullPath"
+      :data="data"
+      @logout="logout"
+      @refresh="refresh"
+      @desktop="desktop"
+    />
   </RouterView>
-  <Modal v-if="selected" :title="desktopError ? t('viewer.desktopError') : t('viewer.launch')" @close="closeDesktopDialog">
+  <Modal
+    v-if="selected"
+    :title="desktopError ? t('viewer.desktopError') : t('viewer.launch')"
+    @close="closeDesktopDialog"
+  >
     <div class="row">
-      <span class="cover mini"><Thumbnail :doc="selected"><Icon name="grid"/></Thumbnail></span>
-      <div class="min-w-0"><strong>{{ selected.name }}</strong><p>{{ folder?.name }}</p></div>
+      <span class="cover mini"
+        ><Thumbnail :doc="selected"><Icon name="grid" /></Thumbnail
+      ></span>
+      <div class="min-w-0">
+        <strong>{{ selected.name }}</strong>
+        <p>{{ folder?.name }}</p>
+      </div>
     </div>
     <p v-if="desktopError" role="alert">{{ desktopError }}</p>
     <p v-else>{{ t('viewer.confirm') }}</p>
     <div class="row justify-end">
       <a v-if="desktopUrl" :href="desktopUrl" class="link">{{ t('viewer.again') }}</a>
       <button v-else-if="desktopError" class="link" @click="desktop(selected)">{{ t('common.retry') }}</button>
-      <RouterLink class="btn primary" :to="(designRole(selected, folder) === 'viewer' ? '/view/' : '/edit/') + selected.id">{{ t('viewer.web') }}</RouterLink>
+      <RouterLink
+        class="btn primary"
+        :to="(designRole(selected, folder) === 'viewer' ? '/view/' : '/edit/') + selected.id"
+        >{{ t('viewer.web') }}</RouterLink
+      >
     </div>
   </Modal>
 </template>

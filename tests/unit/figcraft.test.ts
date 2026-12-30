@@ -13,7 +13,10 @@ const added = 'Added file ' + file + ' (Design)'
 const editHeader = 'New edit link ' + edit + ' for file ' + file + ':'
 const viewHeader = 'New view link ' + view + ' for file ' + file + ':'
 const request = {
-  figcraftFileId: file, label: 'Workspace', access: 'view', expiresIso: '2034-01-01T00:00:00Z',
+  figcraftFileId: file,
+  label: 'Workspace',
+  access: 'view',
+  expiresIso: '2034-01-01T00:00:00Z',
 } as const
 
 test('new design round trips a Unicode title and points to one live page, then removes staging data', async () => {
@@ -36,7 +39,10 @@ test('new design round trips a Unicode title and points to one live page, then r
     return ''
   })
   assert.equal(await cli.addBlankFile('  Мой «дом»  '), file)
-  assert.deepEqual(revoked, [[file, edit], [file, view]])
+  assert.deepEqual(revoked, [
+    [file, edit],
+    [file, view],
+  ])
   assert.equal(existsSync(staged), false)
 })
 
@@ -63,8 +69,15 @@ test('connection information comes from server configuration, only the ticket co
 })
 
 test('refuse ambiguous CLI results and withdraw any identifiable new invitation', async () => {
-  for (const address of ['', uri + '&file=' + file, uri + '&token=again', uri.replace(file, edit),
-    uri + '#extra', uri.replace('join?', 'other?'), uri.replace('opaque_12', '')]) {
+  for (const address of [
+    '',
+    uri + '&file=' + file,
+    uri + '&token=again',
+    uri.replace(file, edit),
+    uri + '#extra',
+    uri.replace('join?', 'other?'),
+    uri.replace('opaque_12', ''),
+  ]) {
     const calls: string[] = []
     const cli = figcraftCommands(endpoint, async (op, ...args) => {
       if (op === 'links create') return viewHeader + '\n  ' + address
@@ -92,7 +105,13 @@ test('accept secure endpoints and local development sockets only', () => {
     assert.equal(publicEndpoint('ws://' + host), 'ws://' + host + '/')
   }
   assert.equal(publicEndpoint(endpoint), endpoint)
-  for (const invalid of ['ws://remote.test', 'http://localhost', 'wss://me@remote.test', endpoint + '#', endpoint + '?']) {
+  for (const invalid of [
+    'ws://remote.test',
+    'http://localhost',
+    'wss://me@remote.test',
+    endpoint + '#',
+    endpoint + '?',
+  ]) {
     assert.throws(() => publicEndpoint(invalid))
   }
 })

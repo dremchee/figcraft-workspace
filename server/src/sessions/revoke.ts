@@ -5,7 +5,8 @@ type Pending = { fileId: string; id: string }
 // Acknowledge only successful operations, in bounded batches. Replaying a
 // successful CLI revoke after an interrupted DB transaction is safe.
 export async function revokePending(
-  cli: Pick<Invitations, 'revokeLink'>, rows: readonly Pending[],
+  cli: Pick<Invitations, 'revokeLink'>,
+  rows: readonly Pending[],
   acknowledge: (ids: string[]) => Promise<void>,
 ) {
   const batchSize = 64
@@ -16,7 +17,9 @@ export async function revokePending(
       try {
         await cli.revokeLink(fileId, id)
         confirmed.push(id)
-      } catch { pending++ }
+      } catch {
+        pending++
+      }
     }
     if (confirmed.length) await acknowledge(confirmed)
   }

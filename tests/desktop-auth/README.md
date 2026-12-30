@@ -6,12 +6,12 @@
 
 Two installed FigCraft Desktop processes used temporary profiles and the [official control channel](https://github.com/storytold/figcraft/blob/v0.21.0/docs/control-protocol.md). Commands ran inside the app without manual clicks. Local Docker hosted version 0.21.0 servers. Documents were synthetic.
 
-| Check | Result |
-| --- | --- |
-| Address with query or fragment | `pref.publishServer` rejected `?device=…` and `#device`. It accepted paths. |
-| Two paths on the same team server | B could see and edit A’s document. The view link exposed A’s path. Keep secrets out of paths. |
-| Local WebSocket headers | Desktop sent Host, Connection, Upgrade, Sec-WebSocket-Key and Sec-WebSocket-Version. Cookie and Authorization were absent. |
-| Private server | The shared listing was unavailable. Keyless publishing failed. One document had distinct edit and view links. Viewer edits failed. Revoking view disconnected the viewer and prevented re-entry. The editor stayed connected. |
+| Check                                   | Result                                                                                                                                                                                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Address with query or fragment          | `pref.publishServer` rejected `?device=…` and `#device`. It accepted paths.                                                                                                                                                                                                |
+| Two paths on the same team server       | B could see and edit A’s document. The view link exposed A’s path. Keep secrets out of paths.                                                                                                                                                                              |
+| Local WebSocket headers                 | Desktop sent Host, Connection, Upgrade, Sec-WebSocket-Key and Sec-WebSocket-Version. Cookie and Authorization were absent.                                                                                                                                                 |
+| Private server                          | The shared listing was unavailable. Keyless publishing failed. One document had distinct edit and view links. Viewer edits failed. Revoking view disconnected the viewer and prevented re-entry. The editor stayed connected.                                              |
 | Test WSS gateway with two local helpers | A request without a device session failed. A published through the configured address. B first received HTTP 403. After admission, B saw the same ID under Online and opened it. Revoking B closed B’s connections and blocked automatic reconnects. A remained connected. |
 
 See [preference validation](https://github.com/storytold/figcraft/blob/v0.21.0/crates/engine/src/cmd/view.rs#L258-L265), [link format](https://github.com/storytold/figcraft/blob/v0.21.0/crates/collab-net/src/invite.rs), [protocol messages](https://github.com/storytold/figcraft/blob/v0.21.0/crates/collab/src/message.rs) and [team listing](https://github.com/storytold/figcraft/blob/v0.21.0/apps/figcraft-server/src/store/team.rs). The Hello name labels the cursor. A file token proves link access. OpenHosting contains document and owner-token fields but lacks a Workspace user session.

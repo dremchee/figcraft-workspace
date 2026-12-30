@@ -6,13 +6,20 @@ defineProps<{ title: string; busy?: boolean; search?: boolean }>()
 defineEmits<{ close: [] }>()
 </script>
 <template>
-  <Dialog :open="true" @open-change="open => { if (!open && !busy) $emit('close') }">
+  <Dialog
+    :open="true"
+    @open-change="
+      open => {
+        if (!open && !busy) $emit('close')
+      }
+    "
+  >
     <DialogBackdrop class="shade" />
-    <DialogContent class="modal panel" :class="{finder:search}">
+    <DialogContent class="modal panel" :class="{ finder: search }">
       <div class="row">
         <DialogTitle :class="search ? 'sr-only' : 'mr-auto'">{{ title }}</DialogTitle>
         <slot name="search" />
-        <DialogClose :aria-label="t('common.close')" class="icon" :disabled="busy"><Icon name="close"/></DialogClose>
+        <DialogClose :aria-label="t('common.close')" class="icon" :disabled="busy"><Icon name="close" /></DialogClose>
       </div>
       <slot />
     </DialogContent>

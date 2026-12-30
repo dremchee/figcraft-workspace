@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { createCliBridge } from '../../server/src/adapters/figcraft/bridge.ts'
 
-test('official CLI creates a document, revokes default links and issues all three roles', async (t) => {
+test('official CLI creates a document, revokes default links and issues all three roles', async t => {
   const binPath = process.env.FIGCRAFT_SERVER_BIN
   assert.ok(binPath, 'Set FIGCRAFT_SERVER_BIN to the 0.21.0 executable')
   const dataDir = await mkdtemp(join(tmpdir(), 'workspace-cli-'))
@@ -17,7 +17,8 @@ test('official CLI creates a document, revokes default links and issues all thre
   assert.match(figcraftFileId, /^[0-9a-f]{16}$/)
   const countLinks = () => {
     const list = execFileSync(binPath, ['--data', dataDir, 'links', 'list', figcraftFileId], {
-      encoding: 'utf8', timeout: 30_000,
+      encoding: 'utf8',
+      timeout: 30_000,
     })
     return list.match(/^[a-f0-9]+\s+(edit|comment|view)\s/gm)?.length ?? 0
   }

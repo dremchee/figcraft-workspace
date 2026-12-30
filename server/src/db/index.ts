@@ -12,7 +12,8 @@ if (!config.origin) throw Error('Missing Workspace origin')
 export const origin = config.origin
 export const pool = new Pool({
   ...config.postgres,
-  password: secret('PGPASSWORD'), connectionTimeoutMillis: 5000,
+  password: secret('PGPASSWORD'),
+  connectionTimeoutMillis: 5000,
 })
 export const db = drizzle(pool, { schema })
 export const auth = betterAuth({

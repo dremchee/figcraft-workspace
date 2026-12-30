@@ -29,8 +29,8 @@ test('concurrent requests keep independent IDs and never forward raw errors or r
   assert.notEqual(read.headers.get('x-request-id'), failure.headers.get('x-request-id'))
   assert.equal(entries.length, 2)
   assert.ok(!entries.join('').includes('private'))
-  const entry = (res: Response) => entries.map(line => JSON.parse(line))
-    .find(row => row.args[1].requestId === res.headers.get('x-request-id'))
+  const entry = (res: Response) =>
+    entries.map(line => JSON.parse(line)).find(row => row.args[1].requestId === res.headers.get('x-request-id'))
   assert.equal(entry(read).type, 'debug')
   assert.equal(entry(read).args[1].action, 'thumbnail')
   assert.equal(entry(failure).type, 'error')

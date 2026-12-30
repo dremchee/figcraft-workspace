@@ -12,14 +12,20 @@ export const router = createRouter({
   routes: [
     { path: '/guest', name: 'guest', component: () => import('./GuestView.vue') },
     {
-      path: '/', component: App, children: [
+      path: '/',
+      component: App,
+      children: [
         {
-          path: '', name: 'home', component: Library,
+          path: '',
+          name: 'home',
+          component: Library,
           beforeEnter({ query: { project, team, section } }) {
             if (typeof project === 'string' && project) return projectPath(project)
             if (team || section) {
-              return teamPath(typeof team === 'string' ? team : undefined,
-                section === 'projects' || section === 'all' ? section : 'recent')
+              return teamPath(
+                typeof team === 'string' ? team : undefined,
+                section === 'projects' || section === 'all' ? section : 'recent',
+              )
             }
           },
         },

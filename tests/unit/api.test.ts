@@ -5,7 +5,9 @@ import { invite, refreshThumbnail, request, uploadArchive } from '../../client/s
 function transport(t: TestContext, send: typeof fetch) {
   const original = globalThis.fetch
   globalThis.fetch = send
-  t.after(() => { globalThis.fetch = original })
+  t.after(() => {
+    globalThis.fetch = original
+  })
 }
 
 test('catalog reads bypass caching and commands use JSON on the same origin', async t => {
@@ -24,20 +26,32 @@ test('catalog reads bypass caching and commands use JSON on the same origin', as
   assert.equal(calls[1]?.method, 'POST')
   assert.equal(new Headers(calls[1]?.headers).get('content-type'), 'application/json')
   assert.deepEqual(JSON.parse(String(calls[1]?.body)), {
-    action: 'open', fileId: '0123456789abcdef', editor: 'preview',
+    action: 'open',
+    fileId: '0123456789abcdef',
+    editor: 'preview',
   })
 })
 
 test('login and guest failures stay on the page, expired member sessions trigger a reload', async t => {
   let reloads = 0
   const original = Object.getOwnPropertyDescriptor(globalThis, 'location')
-  Object.defineProperty(globalThis, 'location', { configurable: true, value: { reload() { reloads++ } } })
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: {
+      reload() {
+        reloads++
+      },
+    },
+  })
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'location', original)
     else Reflect.deleteProperty(globalThis, 'location')
   })
   transport(t, async () => Response.json({ error: 'Ошибка входа' }, { status: 401 }))
-  await assert.rejects(request({ action: 'login', email: 'user@example.test', password: 'sample-password' }), /Ошибка входа/)
+  await assert.rejects(
+    request({ action: 'login', email: 'user@example.test', password: 'sample-password' }),
+    /Ошибка входа/,
+  )
   await assert.rejects(request({ action: 'guest', token: 'test' }), /Ошибка входа/)
   assert.equal(reloads, 0)
   await assert.rejects(request({ action: 'logout' }), /Ошибка входа/)
@@ -84,8 +98,10 @@ test('malformed success response and network timeout are actionable failures', a
 test('a cancelled upload does not start a request', async () => {
   const controller = new AbortController()
   controller.abort()
-  await assert.rejects(uploadArchive(new File([], 'empty.figcraft'), 'test', () => assert.fail(), controller.signal),
-    { message: 'Upload cancelled' })
+  await assert.rejects(
+    uploadArchive(new File([], 'empty.figcraft'), 'test', () => assert.fail(), controller.signal),
+    { message: 'Upload cancelled' },
+  )
 })
 
 test('multipart uploads report progress, propagate API errors and abort in flight', async t => {
@@ -120,7 +136,9 @@ test('multipart uploads report progress, propagate API errors and abort in fligh
     }
   }
   Object.defineProperty(globalThis, 'XMLHttpRequest', { value: Upload, configurable: true })
-  t.after(() => { Reflect.deleteProperty(globalThis, 'XMLHttpRequest') })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'XMLHttpRequest')
+  })
   const upload = () => uploadArchive(file, 'project', n => progress.push(n), controller.signal)
   await assert.rejects(upload(), { message: 'Дубликат макета' })
   await assert.rejects(upload(), { message: 'Upload cancelled' })

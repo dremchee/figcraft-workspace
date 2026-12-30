@@ -6,6 +6,11 @@ const names = (Object.keys(languages) as Language[]).map(value => ({ value, labe
 </script>
 
 <template>
-  <WorkspaceSelect v-model="language" class="language" variant="setting" :label="t('language.label')"
-    :items="[{ value: 'auto', label: t('language.auto') }, ...names]"/>
+  <WorkspaceSelect
+    v-model="language"
+    class="language"
+    variant="setting"
+    :label="t('language.label')"
+    :items="[{ value: 'auto', label: t('language.auto') }, ...names]"
+  />
 </template>

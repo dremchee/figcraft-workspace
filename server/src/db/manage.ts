@@ -19,8 +19,11 @@ async function migrateDatabase() {
   // Run on existing installations too. Commit each path only after the file is in place.
   for (;;) {
     const migrated = await locked(async tx => {
-      const rows = await tx.select({ id: documents.id, data: documents.thumbnailPath })
-        .from(documents).where(like(documents.thumbnailPath, 'data:%')).limit(10)
+      const rows = await tx
+        .select({ id: documents.id, data: documents.thumbnailPath })
+        .from(documents)
+        .where(like(documents.thumbnailPath, 'data:%'))
+        .limit(10)
       for (const { id, data } of rows) {
         const thumbnailPath = await migrateThumbnail(id, data!)
         await tx.update(documents).set({ thumbnailPath }).where(eq(documents.id, id))
@@ -55,14 +58,24 @@ async function initialize() {
         for (let n = 2; names.has(name.toLowerCase()); n++) name = doc.name.slice(0, 110) + ' (' + n + ')'
         names.add(name.toLowerCase())
         await tx.insert(documents).values({
-          id: doc.id, projectId: project!.id, name, importedAt: new Date(doc.importedAt),
+          id: doc.id,
+          projectId: project!.id,
+          name,
+          importedAt: new Date(doc.importedAt),
           thumbnailPath: doc.thumbnail ? await migrateThumbnail(doc.id, doc.thumbnail) : null,
         })
       }
       for (const link of legacy.links) {
-        await tx.insert(links).values({
-          id: link.linkId, fileId: link.fileId, expiresAt: new Date(link.expiresIso), access: link.access, pending: true,
-        }).onConflictDoNothing()
+        await tx
+          .insert(links)
+          .values({
+            id: link.linkId,
+            fileId: link.fileId,
+            expiresAt: new Date(link.expiresIso),
+            access: link.access,
+            pending: true,
+          })
+          .onConflictDoNothing()
       }
     }
     await tx.insert(setup).values({ key: 'owner' })
@@ -79,12 +92,16 @@ async function checkDatabase() {
 
 async function rebuild(id?: string) {
   const { rebuildThumbnail } = await import('../documents/refresh.ts')
-  const rows = await db.select({ id: documents.id }).from(documents).where(id ? eq(documents.id, id) : undefined)
+  const rows = await db
+    .select({ id: documents.id })
+    .from(documents)
+    .where(id ? eq(documents.id, id) : undefined)
   if (id && !rows.length) throw Error('Unknown document')
   let failed = 0
   for (const row of rows) {
-    try { await rebuildThumbnail(row.id) }
-    catch (error) {
+    try {
+      await rebuildThumbnail(row.id)
+    } catch (error) {
       failed++
       log.warn('thumbnail.refresh_failed', { reason: failureReason(error) })
     }
@@ -100,10 +117,17 @@ try {
       await initialize()
       log.info('database.ready')
       break
-    case 'migrate': await migrateDatabase(); break
-    case 'doctor': await checkDatabase(); break
-    case 'rebuild': await rebuild(process.argv[3]); break
-    default: throw Error('Unknown operation')
+    case 'migrate':
+      await migrateDatabase()
+      break
+    case 'doctor':
+      await checkDatabase()
+      break
+    case 'rebuild':
+      await rebuild(process.argv[3])
+      break
+    default:
+      throw Error('Unknown operation')
   }
 } catch (error) {
   log.error(operation === 'init' ? 'database.init_failed' : 'admin.failed', { reason: failureReason(error) })

@@ -35,8 +35,8 @@ export const languageReady = loadLanguage(language.value)
 watch(language, loadLanguage)
 
 type Fields<S extends string> = S extends `${string}{${infer Name}}${infer Tail}` ? Name | Fields<Tail> : never
-type Params<K extends MessageKey> = Fields<typeof en[K]> extends never
-  ? [] : [Record<Fields<typeof en[K]>, string | number>]
+type Params<K extends MessageKey> =
+  Fields<(typeof en)[K]> extends never ? [] : [Record<Fields<(typeof en)[K]>, string | number>]
 
 export function t<K extends MessageKey>(key: K, ...args: Params<K>): string {
   const text = active.value.messages[key]

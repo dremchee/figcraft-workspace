@@ -22,11 +22,11 @@ Serve the viewer from the Workspace origin, including the workers, `/viewer/engi
 
 ### Proposed Caddy routes on the main HTTPS domain
 
-| Path | Destination |
-| --- | --- |
-| `/api/*` | Nitro |
+| Path          | Destination                                                  |
+| ------------- | ------------------------------------------------------------ |
+| `/api/*`      | Nitro                                                        |
 | `/figcraft/*` | Official FigCraft Web 0.21.0 build, including the embed page |
-| `/ws/*` | WebSocket endpoint on the private figcraft-server |
-| Other paths | Vue client, including design previews |
+| `/ws/*`       | WebSocket endpoint on the private figcraft-server            |
+| Other paths   | Vue client, including design previews                        |
 
 Verify CLI access to the data directory and internal server address in the deployment package. Keep PostgreSQL, the internal port and the server key private. Leave public publishing and FigCraft’s own team listing disabled.

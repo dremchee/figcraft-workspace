@@ -9,9 +9,18 @@ export async function create(actor: Actor, projectId: string, name: string, byte
   const fingerprint = bytes ? digest(bytes) : null
   await authorized(actor, async tx => {
     if (!canEditFiles((await permission(tx, actor, projectId)).role)) denied()
-    const [existing] = await tx.select({ id: documents.id }).from(documents).where(and(
-      eq(documents.projectId, projectId), or(sql`lower(${documents.name}) = lower(${name})`,
-        fingerprint ? eq(documents.fingerprint, fingerprint) : undefined)))
+    const [existing] = await tx
+      .select({ id: documents.id })
+      .from(documents)
+      .where(
+        and(
+          eq(documents.projectId, projectId),
+          or(
+            sql`lower(${documents.name}) = lower(${name})`,
+            fingerprint ? eq(documents.fingerprint, fingerprint) : undefined,
+          ),
+        ),
+      )
     if (existing) throw new Failure(409, 'errors.duplicate')
   })
   const id = bytes ? await cli.addArchiveFile(name, bytes) : await cli.addBlankFile(name)

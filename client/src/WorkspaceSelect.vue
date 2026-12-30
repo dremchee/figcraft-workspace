@@ -16,17 +16,28 @@ const selected = computed(() => props.items.find(item => item.value === model.va
 
 <template>
   <div class="workspace-select" :class="'select-' + (variant ?? 'field')">
-    <Select :items="items" :value="model" :item-to-value="String" :disabled="disabled" :required="required"
-      presentation="auto" @update:value="value => { if (value != null) model = value }">
+    <Select
+      :items="items"
+      :value="model"
+      :item-to-value="String"
+      :disabled="disabled"
+      :required="required"
+      presentation="auto"
+      @update:value="
+        value => {
+          if (value != null) model = value
+        }
+      "
+    >
       <SelectLabel :class="{ 'sr-only': variant === 'compact' || variant === 'floating' }">{{ label }}</SelectLabel>
       <SelectTrigger type="button" class="select-trigger btn" :title="selected?.label">
         <span class="truncate" :lang="selected?.lang">{{ selected?.label }}</span>
-        <Icon name="down"/>
+        <Icon name="down" />
       </SelectTrigger>
       <SelectContent class="popup select-options" :align="variant === 'setting' ? 'end' : 'start'" :side-offset="6">
         <SelectItem v-for="item in items" :key="item.value" :value="item.value" :label="item.label">
           <span class="mr-auto" :lang="item.lang">{{ item.label }}</span>
-          <Icon v-if="item.value === model" name="check"/>
+          <Icon v-if="item.value === model" name="check" />
         </SelectItem>
       </SelectContent>
     </Select>

@@ -14,14 +14,25 @@ async function call(data) {
   assert.equal(response.status(), 200)
   return response.json()
 }
-await call({ action: 'login', email: 'owner@workspace.local',
-  password: readFileSync(qa + '/private/owner.password', 'utf8').trim() })
+await call({
+  action: 'login',
+  email: 'owner@workspace.local',
+  password: readFileSync(qa + '/private/owner.password', 'utf8').trim(),
+})
 const projectId = (await call()).projects[0].id
 const { id } = await call({ action: 'create', projectId, name: 'Thumbnail ' + crypto.randomUUID() })
 const { joinUrl } = await call({ action: 'open', fileId: id, editor: 'desktop' })
 const folder = mkdtempSync(qa + '/session-')
-const cli = spawn(process.env.FIGCRAFT_CLI, ['mcp', '--headless', '--automation-read-root', folder,
-  '--automation-write-root', folder, '--automation-allow-server', 'ws://127.0.0.1:4181/ws/'])
+const cli = spawn(process.env.FIGCRAFT_CLI, [
+  'mcp',
+  '--headless',
+  '--automation-read-root',
+  folder,
+  '--automation-write-root',
+  folder,
+  '--automation-allow-server',
+  'ws://127.0.0.1:4181/ws/',
+])
 const lines = createInterface({ input: cli.stdout })[Symbol.asyncIterator]()
 let seq = 0
 async function rpc(method, params) {
@@ -110,9 +121,15 @@ try {
   // Reopen the QA document. Adding another artboard must not shrink the first one.
   await run('collab.join', { link: joinUrl })
   await until(async () => (await run('collab.peers')).status === 'live')
-  const frame = (x, fill) => change('node.create', {
-    type: 'frame', x, y: 240, width: 390, height: 844, props: { fill },
-  })
+  const frame = (x, fill) =>
+    change('node.create', {
+      type: 'frame',
+      x,
+      y: 240,
+      width: 390,
+      height: 844,
+      props: { fill },
+    })
   const picture = async () => (await api.get(await refresh())).body()
   await frame(0, '#ff4444')
   const firstFrame = await picture()

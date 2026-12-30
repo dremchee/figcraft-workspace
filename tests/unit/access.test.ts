@@ -32,9 +32,9 @@ test('the public open command cannot select permissions or a server', () => {
 
 test('explicit file access overrides project roles, except for managers', () => {
   assert.equal(projectAccess(false, null, true), 'admin')
-  for (const role of ['owner','admin','editor','commenter','viewer', null] as const) {
+  for (const role of ['owner', 'admin', 'editor', 'commenter', 'viewer', null] as const) {
     assert.equal(fileAccess(role, undefined), role)
-    for (const override of ['editor','commenter','viewer', null] as const) {
+    for (const override of ['editor', 'commenter', 'viewer', null] as const) {
       assert.equal(fileAccess(role, override), role === 'owner' || role === 'admin' ? role : override)
     }
   }

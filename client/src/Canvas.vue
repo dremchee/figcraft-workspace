@@ -6,11 +6,16 @@ import PreviewControls from './PreviewControls.vue'
 import { invite, type Grant } from './catalog'
 
 const props = defineProps<{ id: string; preview: boolean; pass?: Grant }>()
-const canPaint = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
-  && !!HTMLCanvasElement.prototype.transferControlToOffscreen
-const useWorker = canPaint && typeof WebAssembly !== 'undefined' && typeof DecompressionStream !== 'undefined'
-  && new URLSearchParams(location.search).get('engine') !== 'web'
-const engine = shallowRef<{link:string}>()
+const canPaint =
+  typeof Worker !== 'undefined' &&
+  typeof OffscreenCanvas !== 'undefined' &&
+  !!HTMLCanvasElement.prototype.transferControlToOffscreen
+const useWorker =
+  canPaint &&
+  typeof WebAssembly !== 'undefined' &&
+  typeof DecompressionStream !== 'undefined' &&
+  new URLSearchParams(location.search).get('engine') !== 'web'
+const engine = shallowRef<{ link: string }>()
 const frame = ref<HTMLIFrameElement>()
 const src = ref('')
 const error = ref('')
@@ -24,14 +29,16 @@ interface Engine {
 }
 
 async function connect() {
-  const grant = props.pass ?? await invite(props.id, props.preview ? 'preview' : 'web')
+  const grant = props.pass ?? (await invite(props.id, props.preview ? 'preview' : 'web'))
 
   if (props.preview) {
     if (grant.access !== 'view') throw Error('Read-only invitation required')
-    if (useWorker) engine.value = {link:grant.joinUrl}
+    if (useWorker) engine.value = { link: grant.joinUrl }
   }
   // The standard #join entry asks again before opening a file in the full editor.
-  src.value = props.preview ? editorDestination('preview', grant.joinUrl).replace('#', '?control#') : '/figcraft/?control'
+  src.value = props.preview
+    ? editorDestination('preview', grant.joinUrl).replace('#', '?control#')
+    : '/figcraft/?control'
   if (props.preview && (engine.value || isolated.value)) {
     loading.value = false
     return
@@ -59,7 +66,9 @@ function fallback() {
   } else isolated.value = false
   monitor = setTimeout(checkPreview, 6000)
 }
-function retry() { location.reload() }
+function retry() {
+  location.reload()
+}
 let monitor: ReturnType<typeof setTimeout>
 let stopped = false
 async function checkPreview() {
@@ -100,12 +109,25 @@ onMounted(async () => {
 </script>
 <template>
   <div class="relative flex-1 overflow-hidden bg-neutral-900">
-    <PreviewControls v-if="preview && (engine || isolated) && src && !error" :key="engine ? 'worker' : 'web'"
-      :src="src" :engine="engine" @fallback="fallback" />
-    <iframe v-else-if="src && !error" ref="frame" :src="src" title="FigCraft Web"
-      class="absolute inset-0 w-full h-full border-0" allow="clipboard-read; clipboard-write; fullscreen"
-      />
-    <div v-if="loading || error" class="absolute inset-0 grid place-content-center bg-[var(--bg)] text-[color:var(--text)] text-center gap-4">
+    <PreviewControls
+      v-if="preview && (engine || isolated) && src && !error"
+      :key="engine ? 'worker' : 'web'"
+      :src="src"
+      :engine="engine"
+      @fallback="fallback"
+    />
+    <iframe
+      v-else-if="src && !error"
+      ref="frame"
+      :src="src"
+      title="FigCraft Web"
+      class="absolute inset-0 w-full h-full border-0"
+      allow="clipboard-read; clipboard-write; fullscreen"
+    />
+    <div
+      v-if="loading || error"
+      class="absolute inset-0 grid place-content-center bg-[var(--bg)] text-[color:var(--text)] text-center gap-4"
+    >
       <span role="status">{{ error || t('viewer.loading') }}</span>
       <button v-if="error" class="btn" @click="retry">{{ t('viewer.reconnect') }}</button>
     </div>

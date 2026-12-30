@@ -23,10 +23,15 @@ test('a ticket is delivered only after a token-free receipt is committed', async
       },
       revokeLink: unexpected,
     }
-    const output = await issueInvitation(cli, grant, async receipt => {
-      assert.deepEqual(receipt, { ...grant, id: 'issued', expiresAt: new Date(Math.floor(+expiresAt / 1000) * 1000) })
-      return 'committed'
-    }, unexpected)
+    const output = await issueInvitation(
+      cli,
+      grant,
+      async receipt => {
+        assert.deepEqual(receipt, { ...grant, id: 'issued', expiresAt: new Date(Math.floor(+expiresAt / 1000) * 1000) })
+        return 'committed'
+      },
+      unexpected,
+    )
     assert.equal(output.result, 'committed')
     assert.equal(output.joinUrl, joinUrl)
   }
@@ -41,14 +46,27 @@ test('losing authorization while the CLI is running revokes the ticket or queues
   for (const offline of [true, false]) {
     const actions: string[] = []
     const cli: Invitations = {
-      async createLink() { return { linkId: 'unused', joinUrl } },
+      async createLink() {
+        return { linkId: 'unused', joinUrl }
+      },
       async revokeLink(file, id) {
         actions.push(file, id)
         if (offline) throw Error('unavailable')
       },
     }
-    await assert.rejects(issueInvitation(cli, team, async () => { throw Error('grant changed') },
-      async receipt => { actions.push('retry', receipt.id) }), /grant changed/)
+    await assert.rejects(
+      issueInvitation(
+        cli,
+        team,
+        async () => {
+          throw Error('grant changed')
+        },
+        async receipt => {
+          actions.push('retry', receipt.id)
+        },
+      ),
+      /grant changed/,
+    )
     assert.deepEqual(actions, offline ? [fileId, 'unused', 'retry', 'unused'] : [fileId, 'unused'])
   }
 })
@@ -56,14 +74,26 @@ test('losing authorization while the CLI is running revokes the ticket or queues
 test('acknowledge only confirmed revocations in bounded batches', async () => {
   const rows = Array.from({ length: 130 }, (_, i) => ({ id: String(i), fileId }))
   const batches: string[][] = []
-  const pending = await revokePending({
-    async revokeLink(_, id) {
-      if (id === '2') throw Error('busy')
+  const pending = await revokePending(
+    {
+      async revokeLink(_, id) {
+        if (id === '2') throw Error('busy')
+      },
     },
-  }, rows, async batch => { batches.push(batch) })
+    rows,
+    async batch => {
+      batches.push(batch)
+    },
+  )
   assert.equal(pending, 1)
-  assert.deepEqual(batches.map(batch => batch.length), [63, 64, 2])
-  assert.deepEqual(batches.flat(), rows.map(row => row.id).filter(id => id !== '2'))
+  assert.deepEqual(
+    batches.map(batch => batch.length),
+    [63, 64, 2],
+  )
+  assert.deepEqual(
+    batches.flat(),
+    rows.map(row => row.id).filter(id => id !== '2'),
+  )
 })
 
 test('desktop opens the deep link and browser URLs carry the ticket only in a fragment', () => {

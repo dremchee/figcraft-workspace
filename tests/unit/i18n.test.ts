@@ -36,7 +36,9 @@ async function switchTo(code: typeof locale.value) {
 }
 
 test('interpolation leaves user content intact and plural forms follow the active language', async ctx => {
-  ctx.after(() => { language.value = 'auto' })
+  ctx.after(() => {
+    language.value = 'auto'
+  })
   await switchTo('ru')
   assert.equal(t('catalog.open', { name: '$& {name}' }), 'Открыть $& {name}')
   assert.equal(countLabel('design', 21), '21 макет')

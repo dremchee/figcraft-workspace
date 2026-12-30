@@ -11,7 +11,8 @@ import { revokePending } from '../sessions/revoke.ts'
 import { authorized, documentAccess, missing, type Actor } from './access.ts'
 
 export const cli = createCliBridge({
-  binPath: '/opt/figcraft-server', dataDir: '/state/figcraft',
+  binPath: '/opt/figcraft-server',
+  dataDir: '/state/figcraft',
   wsPublicUrl: origin.replace(/^http/, 'ws') + '/ws/',
 })
 export const digest = (token: string | Uint8Array) => createHash('sha256').update(token).digest('hex')
@@ -27,7 +28,9 @@ let draining: Promise<void> | undefined
 export async function drain() {
   if (draining) await draining
   if (draining) return draining
-  draining = sweep().finally(() => { draining = undefined })
+  draining = sweep().finally(() => {
+    draining = undefined
+  })
   await draining
 }
 
@@ -54,24 +57,42 @@ retry()
 setInterval(retry, 15000).unref()
 
 async function queueRetry(row: LinkRow) {
-  await db.insert(links).values({ ...row, pending: true }).onConflictDoUpdate({
-    target: links.id, set: { pending: true },
-  })
+  await db
+    .insert(links)
+    .values({ ...row, pending: true })
+    .onConflictDoUpdate({
+      target: links.id,
+      set: { pending: true },
+    })
 }
 
 export async function open(actor: Actor, fileId: string, editor: Editor) {
   const grant = await authorized(actor, tx => documentAccess(tx, actor, fileId))
   const { userId, sessionId } = actor
-  const ticket = await issueInvitation(cli, {
-    fileId, userId, sessionId, access: editorAccess(grant.role, editor), expiresAt: deadline(1),
-  }, receipt => authorized(actor, async tx => {
-    const current = await documentAccess(tx, actor, fileId)
-    if (current.projectId !== grant.projectId || current.role !== grant.role) return missing()
-    await tx.insert(links).values(receipt)
-    await tx.insert(recent).values({ userId, fileId }).onConflictDoUpdate({
-      target: [recent.userId, recent.fileId], set: { openedAt: new Date() },
-    })
-  }), queueRetry)
+  const ticket = await issueInvitation(
+    cli,
+    {
+      fileId,
+      userId,
+      sessionId,
+      access: editorAccess(grant.role, editor),
+      expiresAt: deadline(1),
+    },
+    receipt =>
+      authorized(actor, async tx => {
+        const current = await documentAccess(tx, actor, fileId)
+        if (current.projectId !== grant.projectId || current.role !== grant.role) return missing()
+        await tx.insert(links).values(receipt)
+        await tx
+          .insert(recent)
+          .values({ userId, fileId })
+          .onConflictDoUpdate({
+            target: [recent.userId, recent.fileId],
+            set: { openedAt: new Date() },
+          })
+      }),
+    queueRetry,
+  )
   return { access: ticket.access, expiresAt: ticket.expiresAt, joinUrl: ticket.joinUrl }
 }
 
@@ -80,15 +101,26 @@ export async function guest(token: string) {
   const valid = () => and(eq(guests.digest, hash), isNull(guests.revokedAt), gt(guests.expiresAt, new Date()))
   const [pass] = await db.select().from(guests).where(valid())
   if (!pass) return missing()
-  const ticket = await issueInvitation(cli, {
-    guestId: pass.id, fileId: pass.fileId, access: 'view', expiresAt: pass.expiresAt,
-  }, receipt => locked(async tx => {
-    const [doc] = await tx.select({ name: documents.name }).from(guests)
-      .innerJoin(documents, eq(guests.fileId, documents.id))
-      .where(and(valid(), eq(guests.id, pass.id), eq(guests.fileId, pass.fileId)))
-    if (!doc) return missing()
-    await tx.insert(links).values(receipt)
-    return doc.name
-  }), queueRetry)
+  const ticket = await issueInvitation(
+    cli,
+    {
+      guestId: pass.id,
+      fileId: pass.fileId,
+      access: 'view',
+      expiresAt: pass.expiresAt,
+    },
+    receipt =>
+      locked(async tx => {
+        const [doc] = await tx
+          .select({ name: documents.name })
+          .from(guests)
+          .innerJoin(documents, eq(guests.fileId, documents.id))
+          .where(and(valid(), eq(guests.id, pass.id), eq(guests.fileId, pass.fileId)))
+        if (!doc) return missing()
+        await tx.insert(links).values(receipt)
+        return doc.name
+      }),
+    queueRetry,
+  )
   return { name: ticket.result, access: ticket.access, expiresAt: ticket.expiresAt, joinUrl: ticket.joinUrl }
 }

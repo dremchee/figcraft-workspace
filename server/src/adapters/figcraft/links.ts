@@ -6,9 +6,15 @@ const linkHeader = /^New (view|comment|edit) link ([0-9a-f]{16}) for file ([0-9a
 // Parse the configured origin once. Never route a client via a host from stdout.
 export function publicEndpoint(input: string): string {
   const url = URL.parse(input)
-  if (url && /^wss?:\/\//i.test(input) && !url.username && !url.password && !/[?#\\\s]/.test(input)
-    && /^\/[\w./~-]*$/.test(url.pathname)
-    && (url.protocol === 'wss:' || (url.protocol === 'ws:' && loopback.has(url.hostname)))) {
+  if (
+    url &&
+    /^wss?:\/\//i.test(input) &&
+    !url.username &&
+    !url.password &&
+    !/[?#\\\s]/.test(input) &&
+    /^\/[\w./~-]*$/.test(url.pathname) &&
+    (url.protocol === 'wss:' || (url.protocol === 'ws:' && loopback.has(url.hostname)))
+  ) {
     return url.href
   }
   throw Error('Invalid public FigCraft WebSocket endpoint')
@@ -48,7 +54,10 @@ export function issuedLink(output: string, fileId: string) {
 }
 
 export function clientLink(
-  issued: ReturnType<typeof issuedLink>, expected: FigcraftAccess, server: string, file: string,
+  issued: ReturnType<typeof issuedLink>,
+  expected: FigcraftAccess,
+  server: string,
+  file: string,
 ) {
   const { invitation, role } = issued
   if (!invitation || role !== expected) throw Error('Unexpected invitation')

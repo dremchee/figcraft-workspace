@@ -12,7 +12,9 @@ export function archiveThumbnail(archive: Uint8Array) {
       filter: f => f.name === 'thumbnail.png' && f.originalSize <= 512 * 1024,
     })['thumbnail.png']
     if (png && thumbnailMime(png) === 'image/png') return png
-  } catch { /* Optional metadata. FigCraft validates the document. */ }
+  } catch {
+    /* Optional metadata. FigCraft validates the document. */
+  }
   return null
 }
 
@@ -71,9 +73,8 @@ export function createThumbnails(driver?: Driver) {
     const mime = thumbnailMime(raw)
     if (!mime || !path.endsWith('.' + formats[mime])) return null
     // Keep the exact byte range when a driver returns a view into a larger buffer.
-    const bytes = raw.buffer instanceof ArrayBuffer
-      ? Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength)
-      : Buffer.from(raw)
+    const bytes =
+      raw.buffer instanceof ArrayBuffer ? Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength) : Buffer.from(raw)
     return { bytes, mime }
   }
 
@@ -85,5 +86,6 @@ export function createThumbnails(driver?: Driver) {
   return { saveThumbnail, migrateThumbnail, loadThumbnail, discardThumbnail }
 }
 
-export const { saveThumbnail, migrateThumbnail, loadThumbnail, discardThumbnail } =
-  createThumbnails(thumbnailDisk('/state/thumbnails'))
+export const { saveThumbnail, migrateThumbnail, loadThumbnail, discardThumbnail } = createThumbnails(
+  thumbnailDisk('/state/thumbnails'),
+)

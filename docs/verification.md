@@ -62,11 +62,11 @@ A two-second requestAnimationFrame measurement used 35 Ctrl+wheel events on the 
 
 After isolating the embed and adding OffscreenCanvas, the same page was tested in a local 1250 × 800 Chrome window. Four bursts of 20 Ctrl+wheel events were separated by 480 ms pauses. The test then dragged the canvas 135 pixels right and 35 up and verified final zoom and position with `view.get`.
 
-| Measurement | Burst 1 | Burst 2 | Burst 3 | Burst 4 |
-| --- | ---: | ---: | ---: | ---: |
-| Maximum main-window requestAnimationFrame interval before changes, ms | 290 | 1050 | 410 | 160 |
-| After changes, ms | 31 | 11 | 11 | 11 |
-| Worker draws including detail refreshes | 20 | 20 | 22 | 21 |
+| Measurement                                                           | Burst 1 | Burst 2 | Burst 3 | Burst 4 |
+| --------------------------------------------------------------------- | ------: | ------: | ------: | ------: |
+| Maximum main-window requestAnimationFrame interval before changes, ms |     290 |    1050 |     410 |     160 |
+| After changes, ms                                                     |      31 |      11 |      11 |      11 |
+| Worker draws including detail refreshes                               |      20 |      20 |      22 |      21 |
 
 Initial 2× emulation produced a 625 × 367 FigCraft viewport. After isolation, repeating those settings yielded a maximum interval of 40 ms. The final run also applied 2× scaling to the Chrome process to obtain a 1250 × 734 viewport. These measurements describe UI responsiveness in these runs only. Detailed frame times and performance on other devices can differ. The worker used five distinct images throughout the final scenario. Starting input before the first snapshot was ready also produced the expected zoom and coordinates.
 
@@ -82,14 +82,14 @@ Use the commands below with a local document ID. The benchmark opens a separate 
 
 Chrome ran the same scenario with a 1250 × 800 window, 1250 × 734 canvas, 2× density and four bursts of 20 wheel events. Final zoom increased 4.48× with a pan of 135 and −35 pixels. The comparison used Workspace with FigCraft Web and an intermediate frame worker, the prototype on the same server document and the prototype on the full original file from disk. All showed the same page.
 
-| Single-run metric | Web preview | Worker engine | Full file in worker |
-| --- | ---: | ---: | ---: |
-| Navigation to controls ready | 6906 ms | 3376 ms | 4427 ms |
-| Maximum window requestAnimationFrame interval across four bursts | 40 ms | 11 ms | 11 ms |
-| Pointer release to camera acknowledgment | 251 ms | 33 ms | 33 ms |
-| First detailed frame preparation in worker Rust/WASM and JS | — | 2505 ms | 2514 ms |
-| Detailed frame after final zoom change | — | 146 ms | 148 ms |
-| Detailed frame after pan | — | 33 ms | 33 ms |
+| Single-run metric                                                | Web preview | Worker engine | Full file in worker |
+| ---------------------------------------------------------------- | ----------: | ------------: | ------------------: |
+| Navigation to controls ready                                     |     6906 ms |       3376 ms |             4427 ms |
+| Maximum window requestAnimationFrame interval across four bursts |       40 ms |         11 ms |               11 ms |
+| Pointer release to camera acknowledgment                         |      251 ms |         33 ms |               33 ms |
+| First detailed frame preparation in worker Rust/WASM and JS      |           — |       2505 ms |             2514 ms |
+| Detailed frame after final zoom change                           |           — |        146 ms |              148 ms |
+| Detailed frame after pan                                         |           — |         33 ms |               33 ms |
 
 Readiness means gesture controls were available. The prototype started with a reduced frame. The full 2500 × 1468 frame was ready in the background 5.36 s after worker startup for the server copy and 6.72 s for the full file. Pan redrew 571,360 of 3,670,000 pixels. Before Retained rendering, an experimental build took 154 ms to redraw the full viewport for that step. Before tiles, zoom also required a full viewport redraw. Camera acknowledgment includes dispatch delay. Web waited 90 ms after mouse release while the prototype sent immediately. requestAnimationFrame intervals do not represent full-render FPS. Results vary by device.
 
@@ -99,15 +99,15 @@ The server session received view access. Checks confirmed no prototype iframe, w
 
 The previous scenario added a 1.284× wheel zoom, a return to the previous zoom and a further 0.5% increase. These measurements come from one Chrome run after rebuilding the prototype.
 
-| Metric | Server copy | Local file |
-| --- | ---: | ---: |
-| Controls ready | 3383 ms | 4485 ms |
-| First detailed frame | 2521 ms | 2514 ms |
-| Final new zoom level in four bursts | 178 ms | 182 ms |
-| Composition after pan | 29 ms | 28 ms |
-| Composition on returning to previous zoom | 2 ms | 3 ms |
-| Last event to return acknowledgment | 29 ms | 29 ms |
-| Composition after small zoom increase | 2 ms | 1 ms |
+| Metric                                    | Server copy | Local file |
+| ----------------------------------------- | ----------: | ---------: |
+| Controls ready                            |     3383 ms |    4485 ms |
+| First detailed frame                      |     2521 ms |    2514 ms |
+| Final new zoom level in four bursts       |      178 ms |     182 ms |
+| Composition after pan                     |       29 ms |      28 ms |
+| Composition on returning to previous zoom |        2 ms |       3 ms |
+| Last event to return acknowledgment       |       29 ms |      29 ms |
+| Composition after small zoom increase     |        2 ms |       1 ms |
 
 Pan reused 216 of 240 tiles. One call rendered the remaining 24. Returning to the previous zoom and the small increase reused all 240 tiles without FigCraft render calls. A new detail level needed 4,293,696 pixels including margins compared with 3,670,000, making that transition slower. Both variants recorded a maximum requestAnimationFrame interval of 11 ms across four bursts.
 

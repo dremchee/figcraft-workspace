@@ -1,8 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  checkMultipartLength, checkUpload, checkUploadSize, importName, InvalidArchive,
-  maxThumbnailBytes, maxUploadBytes, thumbnailMime,
+  checkMultipartLength,
+  checkUpload,
+  checkUploadSize,
+  importName,
+  InvalidArchive,
+  maxThumbnailBytes,
+  maxUploadBytes,
+  thumbnailMime,
 } from '../../server/src/documents/files.ts'
 import { designName } from '../../shared/src/index.ts'
 

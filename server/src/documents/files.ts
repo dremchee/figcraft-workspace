@@ -13,8 +13,9 @@ const signatures = {
 }
 
 function matches(bytes: Uint8Array, signature: Buffer, offset = 0) {
-  return bytes.length >= offset + signature.length
-    && signature.equals(bytes.subarray(offset, offset + signature.length))
+  return (
+    bytes.length >= offset + signature.length && signature.equals(bytes.subarray(offset, offset + signature.length))
+  )
 }
 
 export class InvalidArchive extends Error {}

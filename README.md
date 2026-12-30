@@ -53,18 +53,18 @@ To edit a translation, open the matching [dictionary](shared/src/locales/). Use 
 
 Run `pnpm workspace` from the repository root after installing dependencies. Each command accepts `--help`. The [citty](https://github.com/unjs/citty) CLI targets local Docker Compose by default.
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm workspace init` | Build and start the local stack on first use. On a running stack, repeat initialization while preserving the owner. |
-| `pnpm workspace status` | List containers, states and ports. |
-| `pnpm workspace start` / `stop` | Start or stop existing containers and keep their data. |
-| `pnpm workspace doctor` | Check Compose, configuration, database connectivity, schema, owner, file access, thumbnail module, FigCraft Server and API. Any failure returns a nonzero exit code. |
-| `pnpm workspace logs --follow` | Follow API logs. Omit `--follow` for the latest 50 lines. |
-| `pnpm workspace config check` | Validate JSON and environment variables without Docker. Use `--file path.json` to select a file. |
-| `pnpm workspace db migrate` | Apply migrations and move legacy thumbnails on a running stack. |
-| `pnpm workspace thumbnails rebuild` | Render all thumbnails sequentially. Add `--file ID` for one design, using its 16-character ID from the URL. |
-| `pnpm workspace backup --confirm` | Take a consistent snapshot while briefly stopping the API and FigCraft Server. |
-| `pnpm workspace restore DIRECTORY --port 4183 --confirm` | Verify a trusted backup and restore it to a separate local stack. |
+| Command                                                  | Purpose                                                                                                                                                              |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm workspace init`                                    | Build and start the local stack on first use. On a running stack, repeat initialization while preserving the owner.                                                  |
+| `pnpm workspace status`                                  | List containers, states and ports.                                                                                                                                   |
+| `pnpm workspace start` / `stop`                          | Start or stop existing containers and keep their data.                                                                                                               |
+| `pnpm workspace doctor`                                  | Check Compose, configuration, database connectivity, schema, owner, file access, thumbnail module, FigCraft Server and API. Any failure returns a nonzero exit code. |
+| `pnpm workspace logs --follow`                           | Follow API logs. Omit `--follow` for the latest 50 lines.                                                                                                            |
+| `pnpm workspace config check`                            | Validate JSON and environment variables without Docker. Use `--file path.json` to select a file.                                                                     |
+| `pnpm workspace db migrate`                              | Apply migrations and move legacy thumbnails on a running stack.                                                                                                      |
+| `pnpm workspace thumbnails rebuild`                      | Render all thumbnails sequentially. Add `--file ID` for one design, using its 16-character ID from the URL.                                                          |
+| `pnpm workspace backup --confirm`                        | Take a consistent snapshot while briefly stopping the API and FigCraft Server.                                                                                       |
+| `pnpm workspace restore DIRECTORY --port 4183 --confirm` | Verify a trusted backup and restore it to a separate local stack.                                                                                                    |
 
 ### Backup and restore
 
@@ -88,12 +88,12 @@ The API and migration command read [deploy/workspace.config.json](deploy/workspa
 
 Process environment variables take precedence over JSON. Built-in defaults fill missing fields. Unknown keys and invalid values stop startup. Automatic script, remote config and `.env` loading through c12 are disabled.
 
-| Field | Environment | Purpose |
-| --- | --- | --- |
-| `origin` | `WORKSPACE_ORIGIN` | External origin without a path. Use HTTPS, or HTTP on loopback for local development. Match Caddy and `server.local.toml`. |
-| `postgres` | `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` | Database host, port, user and database for the API and migrations. |
-| `ownerEmail` | `OWNER_EMAIL` | Initial owner address. Existing accounts keep their addresses. |
-| `logLevel` | `CONSOLA_LEVEL` | Logging level from 0 to 5. |
+| Field        | Environment                                | Purpose                                                                                                                    |
+| ------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `origin`     | `WORKSPACE_ORIGIN`                         | External origin without a path. Use HTTPS, or HTTP on loopback for local development. Match Caddy and `server.local.toml`. |
+| `postgres`   | `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` | Database host, port, user and database for the API and migrations.                                                         |
+| `ownerEmail` | `OWNER_EMAIL`                              | Initial owner address. Existing accounts keep their addresses.                                                             |
+| `logLevel`   | `CONSOLA_LEVEL`                            | Logging level from 0 to 5.                                                                                                 |
 
 Local Compose forwards `OWNER_EMAIL` and `CONSOLA_LEVEL` from the host. Keep secrets separate from JSON. `PGPASSWORD_FILE` and `BETTER_AUTH_SECRET_FILE` take precedence over `PGPASSWORD` and `BETTER_AUTH_SECRET`. The initial owner password comes from `OWNER_PASSWORD_FILE` or `/run/private/owner.password`.
 
@@ -122,14 +122,14 @@ LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) CONSOLA_LEVEL=4 docker compose -f deploy/c
 5. Choose **Share** on a design card. **Copy viewing link** defaults to project members. Team managers can select **Anyone with the link**, choose a duration and click **Create link**. Anyone with the guest link can view that one design without signing in. Revoke the link from the same dialog.
 6. Scan the QR code or download it as SVG. It contains the URL shown in the field. Save guest codes before closing the dialog. Revoking or expiring a link also disables its QR code. A phone needs a reachable address. Loopback links only work on the originating computer.
 
-| Role | Permissions |
-| --- | --- |
-| Workspace admin | Manage all teams, projects and designs. Suspend and reactivate accounts. |
-| Team owner | Manage the team, appoint team admins and transfer ownership. |
-| Team admin | Rename the team, manage projects, ordinary members, invitations, access, moves and guest links. Edit all team designs. |
-| Editor | Edit and rename designs. A project editor can also create and import designs. |
-| Commenter | View and comment |
-| Viewer | View |
+| Role            | Permissions                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Workspace admin | Manage all teams, projects and designs. Suspend and reactivate accounts.                                               |
+| Team owner      | Manage the team, appoint team admins and transfer ownership.                                                           |
+| Team admin      | Rename the team, manage projects, ordinary members, invitations, access, moves and guest links. Edit all team designs. |
+| Editor          | Edit and rename designs. A project editor can also create and import designs.                                          |
+| Commenter       | View and comment                                                                                                       |
+| Viewer          | View                                                                                                                   |
 
 ### Manage teams and users
 
@@ -173,18 +173,18 @@ Run `pnpm check:fast` before pushing. [GitHub Actions](.github/workflows/ci.yml)
 
 ESLint checks Vue templates, TypeScript and JavaScript. Prettier handles those files plus CSS, HTML, Markdown, JSON and YAML. Both respect `.gitignore`. Prettier also skips the pnpm lockfile and generated Drizzle migrations. Run `pnpm lint:fix` before `pnpm format` when applying automatic fixes.
 
-| Command | Coverage |
-| --- | --- |
-| `pnpm lint` / `pnpm lint:fix` | Check code or apply ESLint fixes |
-| `pnpm format:check` / `pnpm format` | Check formatting or rewrite files with Prettier |
-| `pnpm check:fast` | Lint, formatting, type checks, unit tests and Workspace configuration validation |
-| `pnpm check` | Fast checks plus client, WebAssembly viewer, API and management builds |
-| `pnpm test` | Offline unit tests |
-| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" pnpm test:cli` | Official CLI in Docker with temporary data and networking disabled |
-| `pnpm test:admin` | Workspace CLI, consistent backups, corrupt backup rejection and restored access |
-| `pnpm test:teams` | Permissions and invitations with PostgreSQL, FigCraft Server and Chrome |
-| `pnpm test:workspace` | Chrome sync with a temporary FigCraft Desktop profile on macOS |
-| `TEST_DOCUMENT=<ID> node tests/integration/preview.mjs` | Scroll, zoom and pan measurements in Chrome against an existing design on the primary local stack. Replace `<ID>` with the ID from its URL. |
-| `pnpm --filter @workspace/server db:generate` | Generate migrations after Drizzle schema changes |
+| Command                                                                   | Coverage                                                                                                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint` / `pnpm lint:fix`                                             | Check code or apply ESLint fixes                                                                                                            |
+| `pnpm format:check` / `pnpm format`                                       | Check formatting or rewrite files with Prettier                                                                                             |
+| `pnpm check:fast`                                                         | Lint, formatting, type checks, unit tests and Workspace configuration validation                                                            |
+| `pnpm check`                                                              | Fast checks plus client, WebAssembly viewer, API and management builds                                                                      |
+| `pnpm test`                                                               | Offline unit tests                                                                                                                          |
+| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" pnpm test:cli` | Official CLI in Docker with temporary data and networking disabled                                                                          |
+| `pnpm test:admin`                                                         | Workspace CLI, consistent backups, corrupt backup rejection and restored access                                                             |
+| `pnpm test:teams`                                                         | Permissions and invitations with PostgreSQL, FigCraft Server and Chrome                                                                     |
+| `pnpm test:workspace`                                                     | Chrome sync with a temporary FigCraft Desktop profile on macOS                                                                              |
+| `TEST_DOCUMENT=<ID> node tests/integration/preview.mjs`                   | Scroll, zoom and pan measurements in Chrome against an existing design on the primary local stack. Replace `<ID>` with the ID from its URL. |
+| `pnpm --filter @workspace/server db:generate`                             | Generate migrations after Drizzle schema changes                                                                                            |
 
 Run `pnpm local:up` before integration tests. Browser tests require Chrome. Desktop tests also require Python 3 and FigCraft. Run stack tests sequentially. Each uses an isolated Compose project with temporary data on port 4181. Restore tests also need port 4183.

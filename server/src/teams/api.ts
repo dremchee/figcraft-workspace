@@ -52,7 +52,10 @@ async function dispatch(req: Request, context: RequestContext) {
   }
   const current = await auth.api.getSession({ headers: req.headers })
   const actor = current && {
-    userId: current.user.id, email: current.user.email, name: current.user.name, sessionId: current.session.id,
+    userId: current.user.id,
+    email: current.user.email,
+    name: current.user.name,
+    sessionId: current.session.id,
   }
   if (req.method === 'GET') {
     const params = new URL(req.url).searchParams
@@ -101,7 +104,12 @@ async function dispatch(req: Request, context: RequestContext) {
   if (data.action === 'create') return create(actor, data.projectId, data.name)
   if (data.action === 'open') return open(actor, data.fileId, data.editor)
   const result = await change(actor, data)
-  if (['admin', 'transfer', 'fileRole', 'suspend', 'remove', 'role', 'move', 'disconnect', 'unshare'].includes(data.action)) await drain()
+  if (
+    ['admin', 'transfer', 'fileRole', 'suspend', 'remove', 'role', 'move', 'disconnect', 'unshare'].includes(
+      data.action,
+    )
+  )
+    await drain()
   return result
 }
 

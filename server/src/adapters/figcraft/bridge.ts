@@ -72,7 +72,8 @@ export function figcraftCommands(server: string, run: Run) {
       checkUpload(archive)
       return publish(designName.parse(name), archive)
     },
-    removeFile, revokeLink,
+    removeFile,
+    revokeLink,
     async createLink({ figcraftFileId, access, label, expiresIso }: CreateLink) {
       const file = checkedId(figcraftFileId)
       const output = await run('links create', file, '--access', access, '--expires', expiresIso, '--label', label)

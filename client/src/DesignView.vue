@@ -21,27 +21,45 @@ async function copy(id: string) {
   try {
     await navigator.clipboard.writeText(location.origin + '/view/' + id)
     note.value = t('share.copied')
-  } catch { note.value = location.origin + '/view/' + id }
-  setTimeout(() => { note.value = '' }, 3500)
+  } catch {
+    note.value = location.origin + '/view/' + id
+  }
+  setTimeout(() => {
+    note.value = ''
+  }, 3500)
 }
 </script>
 
 <template>
   <div v-if="note" role="status" class="toast">{{ note }}</div>
   <main class="h-dvh flex flex-col">
-    <ViewerHeader :back="project ? projectPath(project.id) : '/'" :title="current?.name || t('design.unavailable')"
-      :preview="preview" :status="current && (preview ? t('viewer.readOnly') : t(labels[role]))">
+    <ViewerHeader
+      :back="project ? projectPath(project.id) : '/'"
+      :title="current?.name || t('design.unavailable')"
+      :preview="preview"
+      :status="current && (preview ? t('viewer.readOnly') : t(labels[role]))"
+    >
       <template v-if="current && project">
         <button class="icon" :aria-label="t('share.copyLink')" :title="t('share.copyLink')" @click="copy(current.id)">
-          <Icon name="link"/>
+          <Icon name="link" />
         </button>
-        <span class="viewer-divider" aria-hidden="true"/>
-        <button class="viewer-desktop" :title="t('viewer.desktop')" :aria-label="t('viewer.desktop')" @click="emit('desktop', current)">
-          <Icon name="desktop"/><span>{{ t('viewer.desktopShort') }}</span>
+        <span class="viewer-divider" aria-hidden="true" />
+        <button
+          class="viewer-desktop"
+          :title="t('viewer.desktop')"
+          :aria-label="t('viewer.desktop')"
+          @click="emit('desktop', current)"
+        >
+          <Icon name="desktop" /><span>{{ t('viewer.desktopShort') }}</span>
         </button>
-        <RouterLink v-if="preview && role !== 'viewer'" class="viewer-action btn primary" :to="'/edit/' + current.id"
-          :aria-label="t('viewer.edit')" :title="t('viewer.web')">
-          <Icon name="web"/><span>{{ t('viewer.edit') }}</span>
+        <RouterLink
+          v-if="preview && role !== 'viewer'"
+          class="viewer-action btn primary"
+          :to="'/edit/' + current.id"
+          :aria-label="t('viewer.edit')"
+          :title="t('viewer.web')"
+        >
+          <Icon name="web" /><span>{{ t('viewer.edit') }}</span>
         </RouterLink>
       </template>
     </ViewerHeader>

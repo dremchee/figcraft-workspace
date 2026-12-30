@@ -1,8 +1,19 @@
-import { isManager, projectRole, type AccessRole, type Editor, type FigcraftAccess, type ProjectRole } from '@workspace/shared'
+import {
+  isManager,
+  projectRole,
+  type AccessRole,
+  type Editor,
+  type FigcraftAccess,
+  type ProjectRole,
+} from '@workspace/shared'
 
 export type Role = AccessRole
 const rights = {
-  viewer: 'view', commenter: 'comment', editor: 'edit', owner: 'edit', admin: 'edit',
+  viewer: 'view',
+  commenter: 'comment',
+  editor: 'edit',
+  owner: 'edit',
+  admin: 'edit',
 } as const satisfies Record<Role, FigcraftAccess>
 
 // SQL only joins grants through the caller's membership of the parent team.

@@ -22,8 +22,9 @@ test('archive thumbnails are optional and limited to 512 KiB', () => {
 test('thumbnail migration is repeatable and confines access to the matching document', async t => {
   const root = await mkdtemp(join(tmpdir(), 'workspace-previews-'))
   t.after(() => rm(root, { force: true, recursive: true }))
-  const { migrateThumbnail, loadThumbnail, saveThumbnail, discardThumbnail } =
-    createThumbnails(thumbnailDisk(join(root, 'thumbnails')))
+  const { migrateThumbnail, loadThumbnail, saveThumbnail, discardThumbnail } = createThumbnails(
+    thumbnailDisk(join(root, 'thumbnails')),
+  )
   const path = await migrateThumbnail(id, legacy)
   assert.equal(path, 'thumbnails/' + id + '.png')
   assert.equal(await migrateThumbnail(id, legacy), path)

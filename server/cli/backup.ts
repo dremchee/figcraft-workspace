@@ -1,8 +1,20 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
-  closeSync, copyFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync,
-  openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+  closeSync,
+  copyFileSync,
+  cpSync,
+  createReadStream,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { AdminError, checkConfig, compose, composeFor, mount, run, runningServices } from './stack.ts'
@@ -13,10 +25,13 @@ const manifest = 'manifest.json'
 
 function copyTree(from: string, to: string) {
   cpSync(from, to, {
-    recursive: true, force: false, errorOnExist: true,
+    recursive: true,
+    force: false,
+    errorOnExist: true,
     filter(path) {
       const stat = lstatSync(path)
-      if (!stat.isFile() && !stat.isDirectory()) throw new AdminError('В копии допускаются только обычные файлы и каталоги')
+      if (!stat.isFile() && !stat.isDirectory())
+        throw new AdminError('В копии допускаются только обычные файлы и каталоги')
       return true
     },
   })
@@ -51,8 +66,13 @@ export async function backup(output?: string) {
   const toml = mount('figcraft', '/opt/server.toml')
   const caddy = mount('gateway', '/etc/caddy/Caddyfile')
   const { postgres } = await checkConfig(config, {})
-  if (state !== realpathSync(mount('figcraft', '/state')) || postgres.host !== 'db' || postgres.port !== 5432 ||
-      postgres.user !== 'workspace' || postgres.database !== 'workspace') {
+  if (
+    state !== realpathSync(mount('figcraft', '/state')) ||
+    postgres.host !== 'db' ||
+    postgres.port !== 5432 ||
+    postgres.user !== 'workspace' ||
+    postgres.database !== 'workspace'
+  ) {
     throw new AdminError('Копирование поддерживается для встроенной PostgreSQL и общего каталога данных')
   }
   const dest = resolve(output || '.local/backups/' + new Date().toISOString().replaceAll(':', '-'))
@@ -63,7 +83,9 @@ export async function backup(output?: string) {
   mkdirSync(lock, { mode: 0o700 })
   // Keep the finally block alive if the terminal interrupts a Compose child.
   let interrupted = false
-  const interrupt = () => { interrupted = true }
+  const interrupt = () => {
+    interrupted = true
+  }
   process.on('SIGINT', interrupt)
   process.on('SIGTERM', interrupt)
   try {
@@ -77,8 +99,11 @@ export async function backup(output?: string) {
       compose(['stop', 'api'])
       compose(['stop', 'figcraft'])
       const fd = openSync(join(dest, 'postgres.dump'), 'wx', 0o600)
-      try { compose([...db, 'pg_dump', '-Fc', ...database], { output: fd }) }
-      finally { closeSync(fd) }
+      try {
+        compose([...db, 'pg_dump', '-Fc', ...database], { output: fd })
+      } finally {
+        closeSync(fd)
+      }
       copyTree(join(state, 'figcraft/files'), join(dest, 'files'))
       if (existsSync(join(state, 'thumbnails'))) copyTree(join(state, 'thumbnails'), join(dest, 'thumbnails'))
     } finally {
@@ -111,9 +136,18 @@ export async function restore(directory: string, port: string) {
   console.log('Каталог восстановления: ' + dir)
   run('bash', ['scripts/isolated-stack.sh', dir, port, project])
   const local = JSON.parse(readFileSync(join(dir, 'workspace.config.json'), 'utf8'))
-  writeFileSync(join(dir, 'workspace.config.json'), JSON.stringify({
-    ...config, origin: local.origin, postgres: local.postgres,
-  }, null, 2))
+  writeFileSync(
+    join(dir, 'workspace.config.json'),
+    JSON.stringify(
+      {
+        ...config,
+        origin: local.origin,
+        postgres: local.postgres,
+      },
+      null,
+      2,
+    ),
+  )
   const files = join(dir, 'runtime/figcraft/files')
   copyTree(join(source, 'files'), files)
   if (existsSync(join(source, 'thumbnails'))) copyTree(join(source, 'thumbnails'), join(dir, 'runtime/thumbnails'))
@@ -127,15 +161,29 @@ export async function restore(directory: string, port: string) {
     const fd = openSync(join(source, 'postgres.dump'), 'r')
     try {
       target([...db, 'pg_restore', '--single-transaction', '--no-owner', '--no-acl', ...database], { input: fd })
-    } finally { closeSync(fd) }
-    target([...db, 'psql', ...database, '-X', '-v', 'ON_ERROR_STOP=1', '-c', `
+    } finally {
+      closeSync(fd)
+    }
+    target(
+      [
+        ...db,
+        'psql',
+        ...database,
+        '-X',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-c',
+        `
       BEGIN;
       DELETE FROM issued_links;
       DELETE FROM guest_passes;
       DELETE FROM invitations;
       DELETE FROM "session";
       DELETE FROM verification;
-      COMMIT;`], { quiet: true })
+      COMMIT;`,
+      ],
+      { quiet: true },
+    )
     target(['up', '-d', '--wait'])
   } catch (error) {
     target(['down', '-v'])

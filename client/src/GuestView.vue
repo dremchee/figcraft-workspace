@@ -9,25 +9,36 @@ import ViewerHeader from './ViewerHeader.vue'
 const route = useRoute()
 const pass = shallowRef<Grant & { name: string }>()
 const error = shallowRef('')
-watch(() => route.hash, async (hash, _, cleanup) => {
-  let active = true
-  cleanup(() => { active = false })
-  pass.value = undefined
-  error.value = ''
-  try {
-    const grant = await request<Grant & { name: string }>({ action: 'guest', token: hash.slice(1) })
-    if (active) pass.value = grant
-  } catch (e) { if (active) error.value = message(e) }
-}, { immediate: true })
+watch(
+  () => route.hash,
+  async (hash, _, cleanup) => {
+    let active = true
+    cleanup(() => {
+      active = false
+    })
+    pass.value = undefined
+    error.value = ''
+    try {
+      const grant = await request<Grant & { name: string }>({ action: 'guest', token: hash.slice(1) })
+      if (active) pass.value = grant
+    } catch (e) {
+      if (active) error.value = message(e)
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <main v-if="pass" class="h-dvh flex flex-col">
-    <ViewerHeader :title="pass.name" :status="t('viewer.guest')" preview/>
-    <Canvas id="" preview :pass="pass"/>
+    <ViewerHeader :title="pass.name" :status="t('viewer.guest')" preview />
+    <Canvas id="" preview :pass="pass" />
   </main>
   <main v-else-if="error" class="login">
-    <div class="panel"><h2>{{ error }}</h2><RouterLink class="btn" to="/">{{ t('nav.home') }}</RouterLink></div>
+    <div class="panel">
+      <h2>{{ error }}</h2>
+      <RouterLink class="btn" to="/">{{ t('nav.home') }}</RouterLink>
+    </div>
   </main>
   <main v-else class="login">{{ t('common.loading') }}</main>
 </template>
