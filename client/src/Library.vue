@@ -9,6 +9,8 @@ import { sorts, type Page, message, request, timeOf } from './catalog'
 import { cardHref, destination, layout } from './preferences'
 import Icon from './Icon.vue'
 import CatalogCard from './CatalogCard.vue'
+import AdminView from './AdminView.vue'
+import WorkspaceRow from './WorkspaceRow.vue'
 import TeamManagement from './TeamManagement.vue'
 import ProjectAccess from './ProjectAccess.vue'
 import DesignDialog from './DesignDialog.vue'
@@ -25,17 +27,21 @@ const route = useRoute()
 // return destination, validated against the current catalog after a reload.
 const { name, params } = route
 const page: Page =
-  name === 'manage' || name === 'settings' || name === 'profile' || name === 'access' ? name : 'catalog'
+  name === 'admin' || name === 'manage' || name === 'settings' || name === 'profile' || name === 'access'
+    ? name
+    : 'catalog'
 const context = page === 'settings' || page === 'profile' ? history.state?.catalog : undefined
 const project = computed(() => props.data.projects.find(p => p.id === (params.projectId ?? context?.projectId)))
-const team = computed(
-  () =>
-    props.data.teams.find(t => t.id === (project.value?.teamId ?? params.teamId ?? context?.teamId)) ??
-    (params.teamId ? undefined : props.data.teams[0]),
+const team = computed(() =>
+  page === 'admin'
+    ? undefined
+    : (props.data.teams.find(t => t.id === (project.value?.teamId ?? params.teamId ?? context?.teamId)) ??
+      (params.teamId ? undefined : props.data.teams[0])),
 )
 const invalid = computed(
   () =>
     name === 'missing' ||
+    (page === 'admin' && !props.data.user.workspaceAdmin) ||
     (params.teamId && !team.value) ||
     (params.projectId && !project.value) ||
     ((page === 'access' || page === 'manage') && !managesTeam(team.value)),
@@ -161,8 +167,9 @@ onUnmounted(() => {
       <button class="link" @click="emit('refresh')">{{ t('common.refresh') }}</button>
     </div>
     <main v-if="page !== 'catalog'" class="access-panel">
+      <AdminView v-if="page === 'admin'" :data="data" />
       <TeamManagement
-        v-if="page === 'manage' && team"
+        v-else-if="page === 'manage' && team"
         :team="team"
         :data="data"
         :projects="projects"
@@ -201,13 +208,17 @@ onUnmounted(() => {
     <main v-else>
       <p v-if="error" role="alert">{{ error }}</p>
       <p v-else-if="notice" role="status">{{ notice }}</p>
-      <template v-if="section === 'projects'">
-        <RouterLink v-for="p in projects" :key="p.id" :to="projectPath(p.id)" class="project-row row">
-          <Icon name="folder" /><strong class="truncate">{{ p.name }}</strong>
-          <p class="mr-auto">{{ count(p.id) }}</p>
-          <Icon name="next" />
-        </RouterLink>
-      </template>
+      <div v-if="section === 'projects'" class="access-panel">
+        <WorkspaceRow
+          v-for="p in projects"
+          :key="p.id"
+          :to="projectPath(p.id)"
+          class="project-row"
+          icon="folder"
+          :name="p.name"
+          ><p>{{ count(p.id) }}</p></WorkspaceRow
+        >
+      </div>
       <template v-else>
         <div v-if="!docs.length" class="empty">
           <Icon name="folder" />

@@ -1,13 +1,16 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff, #181819);
+  --bg: light-dark(#fafafa, #181819);
+  --field: light-dark(#fff, #181819);
+  --on-accent: light-dark(#fff, #181819);
+  --hover: light-dark(#f0f0f1, #232324);
   --menu: light-dark(#fff, #252526);
-  --soft: light-dark(#f4f4f5, #303031);
-  --line: light-dark(#e3e3e5, #404042);
-  --text: light-dark(#19191a, #f5f5f5);
+  --soft: light-dark(#ededee, #303031);
+  --line: light-dark(#dedee0, #404042);
+  --text: light-dark(#202124, #f5f5f5);
   --secondary: light-dark(#424244, #d6d6d7);
-  --muted: light-dark(#68686b, #ababaf);
-  --accent: light-dark(#19191a, #fff);
+  --muted: light-dark(#626368, #ababaf);
+  --accent: light-dark(#28292c, #fff);
   --danger: light-dark(#b72137, #ff8a94);
   accent-color: var(--accent);
   font:
@@ -81,7 +84,7 @@ input:not([hidden]) {
   border-radius: 9px;
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--bg);
+  background: var(--field);
   white-space: nowrap;
 }
 input:not([hidden]) {
@@ -104,7 +107,7 @@ input[type='search'] {
 }
 .btn.primary {
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -463,9 +466,11 @@ input[type='search'] {
   font-size: 13px;
   line-height: 18px;
 }
-.results a:hover,
-.setting:is(a, button):hover {
+.results a:hover {
   background: var(--soft);
+}
+.setting:is(a, button):hover {
+  background: var(--hover);
 }
 .results .cover {
   width: 56px;
@@ -702,33 +707,70 @@ strong {
   min-height: 44px;
   margin-top: 10px;
 }
-.project-row {
-  height: 86px;
-  border-bottom: 1px solid var(--line);
-  gap: 22px;
-  font-size: 16px;
-  padding-inline: 6px;
+.workspace-row {
+  min-height: 72px;
+  padding: 12px;
+  position: relative;
+  font-size: 15px;
+  border-radius: 10px;
 }
-.project-row:last-child,
-.person:last-child,
-.setting:last-child {
-  border-bottom: none;
+.workspace-row + .workspace-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 12px auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 75%, transparent);
 }
-.project-row strong {
-  width: 34%;
-  font-weight: 500;
+a.workspace-row:is(:hover, :focus-visible),
+.team-project:has(a:hover) {
+  background: var(--hover);
 }
-.project-row svg,
-.team-link svg,
-.setting svg {
+.workspace-row .row-label {
+  min-width: 0;
+  flex: 1;
+}
+.row-label strong {
+  display: block;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.row-label p {
+  margin-top: 3px;
+}
+.workspace-row > p {
+  max-width: 42%;
+  text-align: right;
+}
+.row-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border-radius: 9px;
+  color: var(--secondary);
+}
+.row-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.row-next,
+button.setting > svg {
+  width: 16px;
+  height: 16px;
   color: var(--muted);
 }
-.project-row p {
-  font-size: 14px;
+a.workspace-row:is(:hover, :focus-visible) .row-icon,
+.team-project:has(a:hover) .row-icon {
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.project-row:hover,
-.team-link:hover {
-  background: var(--soft);
+a.workspace-row:is(:hover, :focus-visible) .row-next {
+  color: var(--accent);
+}
+.setting:last-child {
+  border-bottom: none;
 }
 .cards {
   display: grid;
@@ -824,47 +866,54 @@ article[data-open] .more {
   height: 16px;
 }
 .access-panel {
-  width: min(644px, 100%);
+  width: min(720px, 100%);
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
 .access-panel h3 {
   font-weight: 600;
-  margin: 36px 0 12px;
+  margin: 24px 12px 8px;
   font-size: 16px;
 }
-.access-title {
-  padding-top: 34px;
-  min-height: 70px;
+.section-heading {
+  padding: 8px 12px;
+  min-height: 56px;
   font-size: 16px;
 }
-.access-title p {
-  white-space: nowrap;
+.section-heading .btn,
+.workspace-row .btn {
   font-size: 14px;
 }
+.access-title {
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.access-title p {
+  font-size: 13px;
+}
 .access-title .select-compact {
-  max-width: 55%;
+  max-width: 100%;
+  width: fit-content;
   margin-left: -6px;
 }
 .access-title .select-trigger {
   font-weight: 600;
-}
-.person {
-  min-height: 79px;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-}
-.person p {
-  margin-top: 3px;
 }
 .person .select-compact {
   font-size: 14px;
   flex: none;
   max-width: 45%;
 }
-.person .more {
-  flex: none;
+.person .remove-member {
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+}
+.person .remove-member svg {
+  width: 17px;
+}
+.person .remove-member:hover {
+  color: var(--danger);
 }
 .setting {
   min-height: 84px;
@@ -886,9 +935,6 @@ button.setting + .setting {
 }
 button.setting:hover .avatar {
   background: var(--line);
-}
-button.setting > svg {
-  width: 16px;
 }
 .setting.select-setting .select-trigger {
   width: max(290px, 52%);
@@ -912,19 +958,14 @@ button.setting > svg {
 .account h3 {
   margin: 24px 12px 10px;
 }
-.team-link,
 .account-exit button {
   min-height: 50px;
   padding: 8px 12px;
   border-radius: 9px;
   gap: 12px;
 }
-.team-link svg:first-child,
 .account-exit svg {
   margin-inline: 7px;
-}
-.team-link svg:last-child {
-  width: 16px;
 }
 .account-exit {
   border-top: 1px solid var(--line);
@@ -940,9 +981,11 @@ button.setting > svg {
   gap: 0 12px;
   align-content: center;
 }
-.segments {
+.preference .segments {
   grid-column: 2;
   grid-row: 1/3;
+}
+.segments {
   align-self: center;
   display: flex;
   border-radius: 10px;
@@ -953,14 +996,18 @@ button.setting > svg {
   flex: 1;
   padding: 6px 2px;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--muted);
   border-radius: 7px;
+}
+.segments button[aria-pressed='false']:hover {
+  color: var(--accent);
 }
 .segments button[aria-pressed='true'] {
   background: var(--accent);
   font-weight: 600;
-  color: var(--bg);
+  color: var(--on-accent);
 }
 @media (min-width: 701px) {
   .mobile-only,
@@ -1069,13 +1116,13 @@ button.setting > svg {
   .top .profile {
     margin-left: 3px;
   }
-  .project-row {
-    gap: 12px;
-    height: 76px;
+  .workspace-row {
+    gap: 10px;
+    padding-inline: 8px;
+    min-height: 66px;
   }
-  .project-row strong {
-    width: auto;
-    flex: 1;
+  .workspace-row + .workspace-row::before {
+    inset-inline: 8px;
   }
   .cards {
     gap: 36px 16px;
@@ -1177,25 +1224,20 @@ button.setting > svg {
   .segments button {
     min-height: 38px;
   }
-  .access-title {
-    padding: 0;
-    min-height: 46px;
+  .section-heading {
+    padding-inline: 8px;
     gap: 6px;
   }
-  .person {
-    gap: 9px;
+  .access-title .btn,
+  .btn.compact-action {
+    padding: 8px;
+    flex: none;
   }
   .person .more {
     width: 24px;
   }
   .person .select-compact {
     max-width: 39%;
-  }
-  .person strong {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .modal.panel:not(.finder) {
     inset: auto 0 0;
@@ -1246,6 +1288,24 @@ button.setting > svg {
   }
   .results a {
     min-height: 44px;
+  }
+}
+@media (max-width: 520px) {
+  .workspace-row:has(> .remove-member) {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 38px;
+    row-gap: 2px;
+  }
+  .workspace-row .remove-member {
+    grid-area: 1 / 3;
+    width: 38px;
+    height: 38px;
+  }
+  .workspace-row.person .select-compact {
+    grid-column: 2 / -1;
+    width: fit-content;
+    max-width: 100%;
+    margin-left: -7px;
   }
 }
 @media (max-width: 360px) {
@@ -1299,12 +1359,11 @@ button.setting > svg {
   .btn,
   .icon,
   .viewer-desktop,
-  .team-link,
   .account-exit button,
   .segments button,
   .choices button,
   .setting,
-  .project-row {
+  .workspace-row {
     transition:
       background-color 100ms ease-out,
       color 100ms ease-out,

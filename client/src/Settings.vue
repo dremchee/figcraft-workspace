@@ -2,6 +2,7 @@
 import { teamPath } from './paths'
 import { computed } from 'vue'
 import { t } from './i18n.ts'
+import WorkspaceRow from './WorkspaceRow.vue'
 import WorkspaceSelect from './WorkspaceSelect.vue'
 import LanguageSelect from './LanguageSelect.vue'
 import { managesTeam, type Catalog, type Team } from '@workspace/shared'
@@ -23,10 +24,14 @@ const openingModes = computed(() =>
       </div>
     </div>
     <h3>{{ t('nav.teams') }}</h3>
-    <RouterLink v-for="team in data.teams" :key="team.id" class="team-link row" :to="teamPath(team.id)">
-      <Icon name="team" /><span class="mr-auto truncate">{{ team.name }}</span
-      ><Icon name="next" />
-    </RouterLink>
+    <WorkspaceRow
+      v-for="team in data.teams"
+      :key="team.id"
+      class="team-link"
+      :to="teamPath(team.id)"
+      icon="team"
+      :name="team.name"
+    />
     <div class="account-exit">
       <button class="row w-full danger" @click="$emit('logout')">
         <Icon name="logout" />{{ t('auth.signOutAccount') }}

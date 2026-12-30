@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkspaceRow from './WorkspaceRow.vue'
 import WorkspaceSelect from './WorkspaceSelect.vue'
 import { t, countLabel } from './i18n.ts'
 import { computed, shallowRef } from 'vue'
@@ -82,22 +83,34 @@ async function copy() {
 }
 </script>
 <template>
-  <div v-if="!inviteOnly" class="row access-title">
-    <WorkspaceSelect
-      v-if="projects.length > 1"
-      variant="compact"
-      class="mr-auto"
-      :label="t('project.label')"
-      :model-value="project.id"
-      :items="projectItems"
-      :disabled="busy"
-      @update:model-value="emit('project', $event)"
-    />
-    <strong v-else class="mr-auto truncate">{{ project.name }}</strong>
-    <p>
-      {{ countLabel('design', files) }} ·
-      {{ countLabel('member', Number(!!self) + members.filter(m => m.owner || m.admin || m.role || m.direct).length) }}
-    </p>
+  <div v-if="!inviteOnly" class="row section-heading access-title">
+    <div class="mr-auto min-w-0">
+      <WorkspaceSelect
+        v-if="projects.length > 1"
+        variant="compact"
+        class="mr-auto"
+        :label="t('project.label')"
+        :model-value="project.id"
+        :items="projectItems"
+        :disabled="busy"
+        @update:model-value="emit('project', $event)"
+      />
+      <strong v-else class="mr-auto truncate">{{ project.name }}</strong>
+      <p>
+        {{ countLabel('design', files) }} ·
+        {{
+          countLabel('member', Number(!!self) + members.filter(m => m.owner || m.admin || m.role || m.direct).length)
+        }}
+      </p>
+    </div>
+    <RouterLink
+      class="btn secondary"
+      :to="managePath(project.teamId)"
+      :aria-label="t('team.manage')"
+      :title="t('team.manage')"
+    >
+      <Icon class="mobile-only" name="settings" /><span class="desktop-only">{{ t('team.manage') }}</span>
+    </RouterLink>
   </div>
   <Modal v-if="inviting" :title="t('access.inviteTo', { project: project.name })" :busy="busy" @close="close">
     <form v-if="!url" @submit.prevent="update({ action: 'invite', projectId: project.id, email, role })">
@@ -146,22 +159,17 @@ async function copy() {
   </Modal>
   <p v-else-if="error" role="alert">{{ error }}</p>
   <template v-if="!inviteOnly">
-    <RouterLink class="link" :to="managePath(project.teamId)">{{ t('team.manage') }}</RouterLink>
-    <div v-if="self" class="row person">
-      <span class="avatar">{{ data.user.name[0] }}</span>
-      <div class="mr-auto min-w-0">
-        <strong>{{ t('access.self', { name: data.user.name }) }}</strong>
-        <p class="truncate">{{ data.user.email }}</p>
-      </div>
+    <WorkspaceRow
+      v-if="self"
+      class="person"
+      :initial="data.user.name[0]"
+      :name="t('access.self', { name: data.user.name })"
+      :detail="data.user.email"
+    >
       <p>{{ t(project.role === 'admin' ? 'role.admin' : 'role.owner') }}</p>
-    </div>
+    </WorkspaceRow>
 
-    <div v-for="member in members" :key="member.id" class="row person">
-      <span class="avatar">{{ member.name[0] }}</span>
-      <div class="mr-auto min-w-0">
-        <strong>{{ member.name }}</strong>
-        <p class="truncate">{{ member.email }}</p>
-      </div>
+    <WorkspaceRow v-for="member in members" :key="member.id" class="person" :name="member.name" :detail="member.email">
       <p v-if="member.owner || member.admin">{{ t(member.owner ? 'role.owner' : 'role.admin') }}</p>
       <WorkspaceSelect
         v-else
@@ -174,7 +182,7 @@ async function copy() {
       />
       <button
         v-if="!member.owner && !member.admin"
-        class="icon more"
+        class="icon remove-member"
         :aria-label="t('access.removeMember', { name: member.name })"
         :title="t('access.removeMember', { name: member.name })"
         :disabled="busy"
@@ -182,17 +190,19 @@ async function copy() {
       >
         <Icon name="close" />
       </button>
-    </div>
+    </WorkspaceRow>
     <h3 v-if="invites.length">{{ t('access.invites') }}</h3>
-    <div v-for="i in invites" :key="i.id" class="row person">
-      <Icon name="mail" />
-      <div class="mr-auto min-w-0">
-        <div class="truncate">{{ i.email }}</div>
-        <p>{{ t(labels[i.role]) }} · {{ t('access.expires', { date: date.format(new Date(i.expiresAt)) }) }}</p>
-      </div>
+    <WorkspaceRow
+      v-for="i in invites"
+      :key="i.id"
+      class="person"
+      icon="mail"
+      :name="i.email"
+      :detail="t(labels[i.role]) + ' · ' + t('access.expires', { date: date.format(new Date(i.expiresAt)) })"
+    >
       <button class="link" :disabled="busy" @click="update({ action: 'cancel', id: i.id })">
         {{ t('common.revoke') }}
       </button>
-    </div>
+    </WorkspaceRow>
   </template>
 </template>

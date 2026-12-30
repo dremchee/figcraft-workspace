@@ -45,6 +45,6 @@ export function ago(timestamp: string, compact = false) {
   return new Date(timestamp).toLocaleDateString(locale.value)
 }
 
-export type Page = 'manage' | 'catalog' | 'access' | 'settings' | 'profile'
+export type Page = 'admin' | 'manage' | 'catalog' | 'access' | 'settings' | 'profile'
 export const sections = { recent: 'nav.recent', all: 'nav.all', projects: 'nav.projects' } as const
 export const sorts = { time: 'catalog.sortOpened', name: 'catalog.sortName', added: 'catalog.sortAdded' } as const

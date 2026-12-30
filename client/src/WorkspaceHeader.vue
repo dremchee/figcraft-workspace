@@ -30,6 +30,7 @@ const emit = defineEmits<{
   sort: [key: keyof typeof sorts]
 }>()
 const titles = {
+  admin: 'admin.title',
   manage: 'team.manage',
   access: 'access.title',
   settings: 'settings.title',
@@ -52,7 +53,7 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
   <header class="top">
     <Menu presentation="auto">
       <MenuTrigger class="row min-w-0 team"
-        ><span class="truncate">{{ team?.name || t('nav.teams') }}</span
+        ><span class="truncate">{{ page === 'admin' ? 'Workspace' : team?.name || t('nav.teams') }}</span
         ><Icon name="down"
       /></MenuTrigger>
       <MenuContent class="popup" align="start" :side-offset="10">
@@ -203,7 +204,7 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
         <MenuItem v-if="managesTeam(team) && projects.length" value="access" @select="navigate('access')"
           ><Icon name="members" />{{ t('access.members') }}</MenuItem
         >
-        <MenuItem v-if="data.user.workspaceAdmin" value="admin" @select="router.push('/admin')"
+        <MenuItem v-if="data.user.workspaceAdmin && page !== 'admin'" value="admin" @select="router.push('/admin')"
           ><Icon name="team" />{{ t('admin.title') }}</MenuItem
         >
         <MenuItem value="settings" @select="navigate('settings')"

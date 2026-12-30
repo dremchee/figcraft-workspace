@@ -36,7 +36,7 @@ export const router = createRouter({
         { path: 'teams/:teamId/projects', name: 'projects', component: Library },
         { path: 'projects/:projectId', name: 'project', component: Library },
         { path: 'projects/:projectId/members', name: 'access', component: Library },
-        { path: 'admin', name: 'admin', component: () => import('./AdminView.vue') },
+        { path: 'admin', name: 'admin', component: Library },
         { path: 'teams/:teamId/manage', name: 'manage', component: Library },
         { path: 'settings', name: 'settings', component: Library },
         { path: 'profile', name: 'profile', component: Library },

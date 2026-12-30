@@ -7,6 +7,7 @@ import { message, request } from './catalog'
 import { membersPath } from './paths'
 import Modal from './Modal.vue'
 import ProjectAccess from './ProjectAccess.vue'
+import WorkspaceRow from './WorkspaceRow.vue'
 import Icon from './Icon.vue'
 
 const props = defineProps<{ data: Catalog; team: Team; projects: Project[] }>()
@@ -51,31 +52,48 @@ function cancelAction() {
 </script>
 
 <template>
-  <div class="row summary">
-    <h2 class="mr-auto truncate">{{ team.name }}</h2>
+  <div class="row summary section-heading">
+    <h2 class="truncate">{{ team.name }}</h2>
     <button class="icon" :title="t('team.rename')" :aria-label="t('team.rename')" @click="emit('rename')">
       <Icon name="edit" />
     </button>
-    <RouterLink v-if="data.user.workspaceAdmin" class="link" to="/admin">{{ t('admin.title') }}</RouterLink>
-  </div>
-  <div class="row projects">
-    <strong class="mr-auto">{{ t('nav.projects') }}</strong>
-    <button class="link" @click="emit('create')">{{ t('project.new') }}</button>
-  </div>
-  <div v-for="project in projects" :key="project.id" class="row project">
-    <RouterLink class="row mr-auto min-w-0" :to="membersPath(project.id)">
-      <Icon name="folder" /><span class="truncate">{{ project.name }}</span
-      ><Icon name="next" />
+    <RouterLink
+      v-if="data.user.workspaceAdmin"
+      class="btn secondary ml-auto compact-action"
+      to="/admin"
+      :aria-label="t('admin.title')"
+      :title="t('admin.title')"
+    >
+      <Icon class="mobile-only" name="team" /><span class="desktop-only">{{ t('admin.title') }}</span>
     </RouterLink>
-    <button class="btn" @click="inviting = project">{{ t('access.invite') }}</button>
+  </div>
+  <div class="row projects section-heading">
+    <strong class="mr-auto">{{ t('nav.projects') }}</strong>
+    <button class="btn secondary" @click="emit('create')">{{ t('project.new') }}</button>
+  </div>
+  <div v-for="project in projects" :key="project.id" class="row workspace-row team-project">
+    <RouterLink class="row mr-auto min-w-0" :to="membersPath(project.id)">
+      <span class="row-icon"><Icon name="folder" /></span><strong class="truncate">{{ project.name }}</strong
+      ><Icon class="row-next" name="next" />
+    </RouterLink>
+    <button
+      class="btn secondary compact-action"
+      :aria-label="t('access.invite')"
+      :title="t('access.invite')"
+      @click="inviting = project"
+    >
+      <Icon class="mobile-only" name="members" /><span class="desktop-only">{{ t('access.invite') }}</span>
+    </button>
   </div>
   <h3>{{ t('settings.members') }} · {{ people.length.toLocaleString(locale) }}</h3>
-  <div v-for="member in people" :key="member.id" class="row person">
-    <span class="avatar">{{ member.name[0] }}</span>
-    <div class="mr-auto min-w-0">
-      <strong>{{ member.id === data.user.id ? t('access.self', { name: member.name }) : member.name }}</strong>
-      <p class="truncate">{{ member.email }}</p>
-    </div>
+  <WorkspaceRow
+    v-for="member in people"
+    :key="member.id"
+    class="person"
+    :detail="member.email"
+    :initial="member.name[0]"
+    :name="member.id === data.user.id ? t('access.self', { name: member.name }) : member.name"
+  >
     <p class="position">{{ t(member.owner ? 'role.owner' : member.admin ? 'role.admin' : 'settings.teamMember') }}</p>
     <Menu v-if="!member.owner && member.id !== data.user.id && (elevated || !member.admin)" presentation="auto">
       <MenuTrigger class="icon more" :aria-label="t('access.roleFor', { email: member.email })"
@@ -97,7 +115,7 @@ function cancelAction() {
         >
       </MenuContent>
     </Menu>
-  </div>
+  </WorkspaceRow>
   <ProjectAccess
     v-if="inviting"
     :project="inviting"
@@ -138,36 +156,30 @@ function cancelAction() {
 </template>
 <style scoped>
 .summary {
-  padding: 14px 0;
+  gap: 6px;
   border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
 }
 .summary h2 {
-  font-size: 20px;
+  font-size: 18px;
 }
-.summary .link {
-  max-width: 44%;
+.summary .btn {
+  max-width: 48%;
+  white-space: normal;
 }
 .projects {
-  padding: 24px 0 8px;
-  font-size: 16px;
+  margin-top: 16px;
 }
-.project {
-  padding: 7px 0;
-}
-.project a {
-  font-size: 15px;
+.team-project a {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
 }
-.project a:hover,
-.summary .icon:hover {
-  color: var(--accent);
+.team-project strong {
+  font-weight: 550;
+  letter-spacing: -0.01em;
 }
-.person {
-  min-height: 66px;
-}
-h3 {
-  margin-top: 24px;
+.team-project button {
+  flex: none;
 }
 .position {
   max-width: 35%;
@@ -179,7 +191,7 @@ h3 {
     grid-template-columns: 34px minmax(0, 1fr) 32px;
     gap: 0 10px;
   }
-  .person .avatar {
+  .person :deep(.avatar) {
     grid-area: 1/1/3/2;
   }
   .person .more {

@@ -203,7 +203,7 @@ async function visit(item: WorkspaceNotification) {
   font-size: 11px;
   font-weight: 600;
   border-radius: 12px;
-  color: var(--bg);
+  color: var(--on-accent);
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--bg);
 }
@@ -246,7 +246,7 @@ async function visit(item: WorkspaceNotification) {
 }
 .filters [aria-pressed='true'] {
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   font-weight: 500;
 }
 .feedback {
