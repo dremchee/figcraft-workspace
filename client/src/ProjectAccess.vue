@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import ModalActions from './ModalActions.vue'
 import WorkspaceRow from './WorkspaceRow.vue'
 import WorkspaceSelect from './WorkspaceSelect.vue'
 import { t, countLabel } from './i18n.ts'
 import { computed, shallowRef } from 'vue'
 import type { Catalog, Command, Project, ProjectRole } from '@workspace/shared'
-import { managePath } from './paths'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
 import { date, labels, message, request } from './catalog'
@@ -13,17 +13,14 @@ const props = defineProps<{
   data: Catalog
   project: Project
   projects: Project[]
-  inviting: boolean
-  inviteOnly?: boolean
 }>()
-const emit = defineEmits<{ refresh: []; project: [id: string]; close: [] }>()
-const removal = shallowRef<{ id: string; name: string }>()
+const emit = defineEmits<{ refresh: []; project: [id: string] }>()
+const inviting = shallowRef(false)
 const files = computed(() => props.data.documents.filter(d => d.projectId === props.project.id).length)
 function close() {
   email.value = url.value = error.value = ''
   role.value = 'viewer'
-  removal.value = undefined
-  emit('close')
+  inviting.value = false
 }
 const email = shallowRef('')
 const role = shallowRef<ProjectRole>('viewer')
@@ -44,24 +41,24 @@ const limitedItems = computed(() => [{ value: 'limited' as const, label: t('acce
 const self = computed(() =>
   props.data.members.find(m => m.teamId === props.project.teamId && m.id === props.data.user.id),
 )
-const members = computed(() =>
-  props.data.members
+const groups = computed(() => {
+  const grants = new Map(props.data.grants.filter(g => g.projectId === props.project.id).map(g => [g.userId, g.role]))
+  const people = props.data.members
     .filter(m => m.teamId === props.project.teamId && m.id !== props.data.user.id)
     .map(m => ({
       ...m,
-      direct: direct.value.has(m.id),
-      role: props.data.grants.find(g => g.projectId === props.project.id && g.userId === m.id)?.role,
-    })),
-)
-async function update(command: Command) {
+      role: grants.get(m.id) ?? (direct.value.has(m.id) ? ('limited' as const) : ('none' as const)),
+    }))
+  const hasAccess = (person: (typeof people)[number]) => person.owner || person.admin || person.role !== 'none'
+  return { active: people.filter(hasAccess), inactive: people.filter(m => !hasAccess(m)) }
+})
+async function update(command: Extract<Command, { action: 'role' | 'invite' | 'cancel' }>) {
   busy.value = true
   error.value = url.value = ''
   copied.value = false
   try {
     const result = await request<{ url?: string }>(command)
     url.value = result.url ?? ''
-    if (url.value) email.value = ''
-    if (command.action === 'remove') close()
     emit('refresh')
   } catch (e) {
     error.value = message(e)
@@ -83,34 +80,26 @@ async function copy() {
 }
 </script>
 <template>
-  <div v-if="!inviteOnly" class="row section-heading access-title">
-    <div class="mr-auto min-w-0">
+  <div class="access-title row">
+    <div class="min-w-0 flex-1">
       <WorkspaceSelect
         v-if="projects.length > 1"
         variant="compact"
-        class="mr-auto"
         :label="t('project.label')"
         :model-value="project.id"
         :items="projectItems"
         :disabled="busy"
         @update:model-value="emit('project', $event)"
       />
-      <strong v-else class="mr-auto truncate">{{ project.name }}</strong>
+      <strong v-else class="block truncate">{{ project.name }}</strong>
       <p>
         {{ countLabel('design', files) }} ·
-        {{
-          countLabel('member', Number(!!self) + members.filter(m => m.owner || m.admin || m.role || m.direct).length)
-        }}
+        {{ countLabel('member', Number(!!self) + groups.active.length) }}
       </p>
     </div>
-    <RouterLink
-      class="btn secondary"
-      :to="managePath(project.teamId)"
-      :aria-label="t('team.manage')"
-      :title="t('team.manage')"
-    >
-      <Icon class="mobile-only" name="settings" /><span class="desktop-only">{{ t('team.manage') }}</span>
-    </RouterLink>
+    <button class="btn secondary invite" :disabled="busy" @click="inviting = true">
+      <Icon name="members" />{{ t('access.invite') }}
+    </button>
   </div>
   <Modal v-if="inviting" :title="t('access.inviteTo', { project: project.name })" :busy="busy" @close="close">
     <form v-if="!url" @submit.prevent="update({ action: 'invite', projectId: project.id, email, role })">
@@ -118,6 +107,7 @@ async function copy() {
         >{{ t('auth.email') }}
         <input
           v-model.trim="email"
+          :disabled="busy"
           :aria-label="t('access.email')"
           type="email"
           :placeholder="t('access.emailHint')"
@@ -126,13 +116,16 @@ async function copy() {
         />
       </label>
       <WorkspaceSelect v-model="role" :label="t('access.projectRole')" :items="roleItems" :disabled="busy" />
-      <p>{{ t('access.inviteHint') }}</p>
-      <div class="row justify-end">
-        <button type="button" class="btn secondary" :disabled="busy" @click="close">{{ t('common.cancel') }}</button>
-        <button class="btn primary" :aria-label="t('access.create')" :disabled="busy">{{ t('access.invite') }}</button>
-      </div>
+      <p>{{ t('access.manualInvite') }}</p>
+      <ModalActions :busy="busy" @cancel="close">
+        <button type="submit" class="btn primary" :disabled="busy">
+          {{ t('access.create') }}
+        </button>
+      </ModalActions>
     </form>
     <template v-else>
+      <WorkspaceRow class="identity" icon="mail" :name="email" :detail="t(labels[role])" />
+      <p>{{ t('access.inviteHint') }}</p>
       <input
         :value="url"
         readonly
@@ -143,66 +136,49 @@ async function copy() {
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
   </Modal>
-  <Modal v-else-if="removal" :title="t('access.confirm')" :busy="busy" @close="close">
-    <p>{{ t('access.warning', { name: removal.name }) }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <div class="row justify-end">
-      <button class="btn secondary" :disabled="busy" @click="close">{{ t('common.cancel') }}</button>
-      <button
-        class="btn destructive"
-        :disabled="busy"
-        @click="update({ action: 'remove', userId: removal.id, teamId: project.teamId })"
-      >
-        {{ t('access.remove') }}
-      </button>
-    </div>
-  </Modal>
   <p v-else-if="error" role="alert">{{ error }}</p>
-  <template v-if="!inviteOnly">
-    <WorkspaceRow
-      v-if="self"
-      class="person"
-      :initial="data.user.name[0]"
-      :name="t('access.self', { name: data.user.name })"
-      :detail="data.user.email"
-    >
-      <p>{{ t(project.role === 'admin' ? 'role.admin' : 'role.owner') }}</p>
-    </WorkspaceRow>
+  <WorkspaceRow
+    v-if="self"
+    class="person member"
+    :initial="data.user.name[0]"
+    :name="t('access.self', { name: data.user.name })"
+    :detail="data.user.email"
+  >
+    <p>{{ t(project.role === 'admin' ? 'role.admin' : 'role.owner') }}</p>
+  </WorkspaceRow>
 
-    <WorkspaceRow v-for="member in members" :key="member.id" class="person" :name="member.name" :detail="member.email">
+  <template v-for="(members, group) in groups" :key="group">
+    <h3 v-if="group === 'inactive' && members.length">{{ t('access.withoutAccess') }}</h3>
+    <WorkspaceRow
+      v-for="member in members"
+      :key="member.id"
+      class="person member"
+      :name="member.name"
+      :detail="member.email"
+    >
       <p v-if="member.owner || member.admin">{{ t(member.owner ? 'role.owner' : 'role.admin') }}</p>
       <WorkspaceSelect
         v-else
         variant="compact"
-        :model-value="member.role ?? (member.direct ? 'limited' : 'none')"
-        :items="member.direct && !member.role ? limitedItems : accessItems"
+        :model-value="member.role"
+        :items="member.role === 'limited' ? limitedItems : accessItems"
         :label="t('access.roleFor', { email: member.email })"
         :disabled="busy"
         @update:model-value="setRole(member.id, $event)"
       />
-      <button
-        v-if="!member.owner && !member.admin"
-        class="icon remove-member"
-        :aria-label="t('access.removeMember', { name: member.name })"
-        :title="t('access.removeMember', { name: member.name })"
-        :disabled="busy"
-        @click="removal = member"
-      >
-        <Icon name="close" />
-      </button>
-    </WorkspaceRow>
-    <h3 v-if="invites.length">{{ t('access.invites') }}</h3>
-    <WorkspaceRow
-      v-for="i in invites"
-      :key="i.id"
-      class="person"
-      icon="mail"
-      :name="i.email"
-      :detail="t(labels[i.role]) + ' · ' + t('access.expires', { date: date.format(new Date(i.expiresAt)) })"
-    >
-      <button class="link" :disabled="busy" @click="update({ action: 'cancel', id: i.id })">
-        {{ t('common.revoke') }}
-      </button>
     </WorkspaceRow>
   </template>
+  <h3 v-if="invites.length">{{ t('access.invites') }}</h3>
+  <WorkspaceRow
+    v-for="i in invites"
+    :key="i.id"
+    class="person invitation"
+    icon="mail"
+    :name="i.email"
+    :detail="t(labels[i.role]) + ' · ' + t('access.expires', { date: date.format(new Date(i.expiresAt)) })"
+  >
+    <button class="btn secondary" :disabled="busy" @click="update({ action: 'cancel', id: i.id })">
+      {{ t('common.revoke') }}
+    </button>
+  </WorkspaceRow>
 </template>

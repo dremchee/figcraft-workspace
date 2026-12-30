@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DesignSummary from './DesignSummary.vue'
 import { shallowRef } from 'vue'
 import type { Design, Editor, Project } from '@workspace/shared'
 import { t } from './i18n'
@@ -9,7 +10,7 @@ import Icon from './Icon.vue'
 defineProps<{ doc: Design; project: Project }>()
 const emit = defineEmits<{ close: []; choose: [target: Editor] }>()
 const remember = shallowRef(false)
-const icons = { preview: 'eye', web: 'web', desktop: 'desktop' } as const
+const icons = { preview: 'eye', desktop: 'desktop' } as const
 
 function choose(target: Editor) {
   if (remember.value) destination.value = target
@@ -19,20 +20,23 @@ function choose(target: Editor) {
 
 <template>
   <Modal :title="t('open.title')" @close="emit('close')">
-    <div class="row">
-      <span class="cover mini">
-        <img v-if="doc.thumbnail" :src="doc.thumbnail" alt="" />
-        <Icon v-else name="grid" />
-      </span>
-      <div class="min-w-0">
-        <strong class="block truncate">{{ doc.name }}</strong>
-        <p class="truncate">{{ project.name }}</p>
-      </div>
-    </div>
+    <DesignSummary :doc="doc" :project="project.name" />
     <div class="choices">
-      <button v-for="(icon, target) in icons" :key="target" class="row w-full" @click="choose(target)">
+      <button
+        v-for="(icon, target) in icons"
+        :key="target"
+        class="row w-full"
+        :aria-label="t(destinations[target])"
+        :aria-describedby="'open-' + target"
+        @click="choose(target)"
+      >
         <Icon :name="icon" />
-        <span class="mr-auto">{{ t(destinations[target]) }}</span>
+        <span class="mr-auto"
+          >{{ t(destinations[target]) }}
+          <small :id="'open-' + target">{{
+            target === 'preview' ? t('open.previewHint') : t('open.desktopHint')
+          }}</small>
+        </span>
         <Icon name="next" />
       </button>
     </div>
@@ -41,6 +45,7 @@ function choose(target: Editor) {
       <Icon v-if="remember" name="check" />
       {{ t('open.remember') }}
     </label>
+    <p v-if="remember" class="remember-hint">{{ t('open.rememberHint') }}</p>
   </Modal>
 </template>
 
@@ -56,6 +61,16 @@ function choose(target: Editor) {
   font-size: 15px;
   font-weight: 500;
   text-align: left;
+}
+.choices small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+.modal.panel .remember-hint {
+  margin: -14px 0 0 28px;
+  font-size: 13px;
 }
 .choices button:is(:hover, :focus-visible) {
   background: var(--soft);

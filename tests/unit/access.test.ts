@@ -14,7 +14,7 @@ test('membership alone grants no project access and cannot override team ownersh
 test('every preview is read only and only managers may move a design between projects of one team', () => {
   const access = { owner: 'edit', admin: 'edit', viewer: 'view', editor: 'edit', commenter: 'comment' }
   for (const role of ['owner', 'admin', 'viewer', 'editor', 'commenter'] as const) {
-    for (const client of ['web', 'desktop'] as const) assert.equal(editorAccess(role, client), access[role])
+    assert.equal(editorAccess(role, 'desktop'), access[role])
     assert.equal(editorAccess(role, 'preview'), 'view')
     assert.equal(canEditFiles(role), access[role] === 'edit')
     assert.equal(canMoveFile(role, 'a', 'b'), false)
@@ -25,6 +25,7 @@ test('every preview is read only and only managers may move a design between pro
 test('the public open command cannot select permissions or a server', () => {
   const input = { action: 'open', fileId: '0123456789abcdef', editor: 'desktop' }
   assert.deepEqual(command.parse(input), input)
+  assert.equal(command.safeParse({ ...input, editor: 'web' }).success, false)
   for (const field of ['role', 'server', 'access', 'token']) {
     assert.equal(command.safeParse({ ...input, [field]: 'custom' }).success, false)
   }

@@ -120,27 +120,16 @@ async function visit(item: WorkspaceNotification) {
     <PopoverContent class="popup inbox" align="end" :side-offset="10">
       <div class="row heading">
         <PopoverTitle class="mr-auto">{{ t('notifications.title') }}</PopoverTitle>
-        <button
-          v-if="unread && items"
-          type="button"
-          class="icon"
-          :title="t('notifications.markAll')"
-          :aria-label="t('notifications.markAll')"
-          :disabled="saving"
-          @click="mark()"
-        >
-          <Icon name="checks" />
-        </button>
         <PopoverClose class="icon" :aria-label="t('common.close')"><Icon name="close" /></PopoverClose>
       </div>
-      <div class="filters">
+      <div class="segments filters">
         <button :aria-pressed="!unreadOnly" @click="unreadOnly = false">{{ t('notifications.all') }}</button>
         <button :aria-pressed="unreadOnly" @click="unreadOnly = true">
           {{ t('notifications.unread') }}{{ unread ? ' ' + unread : '' }}
         </button>
       </div>
       <div v-if="failed" class="feedback" role="alert">
-        {{ t('errors.action') }} <button class="link" @click="refresh">{{ t('common.retry') }}</button>
+        {{ t('errors.action') }} <button class="btn secondary" @click="refresh">{{ t('common.retry') }}</button>
       </div>
       <div v-else-if="!items" class="feedback">{{ t('common.loading') }}</div>
       <div v-else-if="!visible.length" class="feedback">
@@ -154,7 +143,7 @@ async function visit(item: WorkspaceNotification) {
             :disabled="saving || (!item.projectId && !item.fileId && item.read)"
             @click="visit(item)"
           >
-            <span class="symbol"><Icon :name="icons[item.kind]" /></span>
+            <span class="row-icon"><Icon :name="icons[item.kind]" /></span>
             <span class="body">
               <strong>{{ title(item) }}</strong>
               <span
@@ -181,6 +170,9 @@ async function visit(item: WorkspaceNotification) {
           </button>
         </li>
       </ul>
+      <button v-if="unread && items && !failed" class="row mark-all" :disabled="saving" @click="mark()">
+        <Icon name="checks" />{{ t('notifications.markAll') }}
+      </button>
     </PopoverContent>
   </Popover>
 </template>
@@ -233,21 +225,13 @@ async function visit(item: WorkspaceNotification) {
   color: var(--secondary);
 }
 .filters {
-  display: flex;
-  gap: 4px;
-  padding: 2px 12px 10px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  align-self: stretch;
+  width: auto;
+  margin: 8px 16px;
 }
 .filters button {
-  padding: 6px 10px;
-  border-radius: 7px;
-  color: var(--muted);
-}
-.filters [aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 500;
+  flex: auto;
+  padding-inline: 6px;
 }
 .feedback {
   display: grid;
@@ -287,19 +271,9 @@ li:has(button:enabled):is(:hover, :focus-within) {
   opacity: 1;
   cursor: default;
 }
-.symbol {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  background: var(--soft);
-  color: var(--muted);
-}
-.fresh .symbol {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: color-mix(in srgb, var(--accent) 65%, var(--text));
+.fresh .row-icon {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .body {
   display: grid;
@@ -321,8 +295,16 @@ li:has(button:enabled):is(:hover, :focus-within) {
 .body time {
   font-size: 12px;
 }
-.mark {
-  position: relative;
+.mark-all {
+  flex: none;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+}
+.mark-all:hover {
+  background: var(--soft);
 }
 .mark::before {
   content: '';
@@ -339,5 +321,13 @@ li:has(button:enabled):is(:hover, :focus-within) {
 }
 .mark:is(:hover, :focus-visible) svg {
   display: block;
+}
+@media (hover: none) {
+  .mark::before {
+    display: none;
+  }
+  .mark svg {
+    display: block;
+  }
 }
 </style>

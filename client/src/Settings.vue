@@ -8,30 +8,31 @@ import LanguageSelect from './LanguageSelect.vue'
 import { managesTeam, type Catalog, type Team } from '@workspace/shared'
 import { destinations, destination, themes, theme } from './preferences'
 import Icon from './Icon.vue'
-defineProps<{ data: Catalog; team?: Team; hasProjects: boolean; profile: boolean }>()
+defineProps<{ data: Catalog; team?: Team; profile: boolean }>()
 defineEmits<{ profile: []; access: []; logout: [] }>()
+function teamRole(team: Team) {
+  return t(team.owner ? 'role.owner' : team.admin ? 'role.admin' : 'settings.teamMember')
+}
+
 const openingModes = computed(() =>
   (Object.keys(destinations) as (keyof typeof destinations)[]).map(value => ({ value, label: t(destinations[value]) })),
 )
 </script>
 <template>
   <section v-if="profile" class="account">
-    <div class="account-user row">
-      <span class="avatar">{{ data.user.name[0] }}</span>
-      <div class="min-w-0">
-        <strong>{{ data.user.name }}</strong>
-        <p class="truncate">{{ data.user.email }}</p>
-      </div>
-    </div>
-    <h3>{{ t('nav.teams') }}</h3>
+    <WorkspaceRow class="account-user" :name="data.user.name" :detail="data.user.email" />
+    <h3 v-if="data.teams.length">{{ t('nav.teams') }}</h3>
     <WorkspaceRow
-      v-for="team in data.teams"
-      :key="team.id"
+      v-for="group in data.teams"
+      :key="group.id"
       class="team-link"
-      :to="teamPath(team.id)"
+      :to="teamPath(group.id)"
+      :aria-current="group.id === team?.id ? 'true' : undefined"
       icon="team"
-      :name="team.name"
-    />
+      :name="group.name"
+      :detail="teamRole(group)"
+      ><Icon v-if="group.id === team?.id" name="check" :title="t('team.current')"
+    /></WorkspaceRow>
     <div class="account-exit">
       <button class="row w-full danger" @click="$emit('logout')">
         <Icon name="logout" />{{ t('auth.signOutAccount') }}
@@ -43,7 +44,8 @@ const openingModes = computed(() =>
       <span class="avatar">{{ data.user.name[0] }}</span>
       <div class="mr-auto min-w-0">
         <strong>{{ data.user.name }}</strong>
-        <p>{{ team?.owner ? t('settings.teamOwner') : team?.admin ? t('role.admin') : t('settings.teamMember') }}</p>
+        <p v-if="team">{{ team.name }} · {{ teamRole(team) }}</p>
+        <p v-else>{{ data.user.email }}</p>
       </div>
       <Icon name="next" />
     </button>

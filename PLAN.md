@@ -1,14 +1,14 @@
 # FigCraft Workspace
 
-**First release goal** — teams manage projects and access in a web catalog. Members collaborate on the same design in a browser and the stock FigCraft Desktop app. All they need is a browser and optionally FigCraft. The workflow requires no helper, VPN or manual server address configuration.
+**First release goal** — teams manage projects and access in a web catalog. Members preview designs in the browser and edit or comment in the stock FigCraft Desktop app. The workflow requires no helper, VPN or manual server address configuration.
 
 ## Team workflow
 
 1. The owner signs into Workspace in a browser, creates a team and project, invites colleagues and assigns project roles.
 2. Members sign in or register on the web to accept invitations. They see only accessible projects and documents.
 3. An owner or editor creates a design or imports a `.figcraft` file into a project. Workspace links the catalog record to a FigCraft Server document ID.
-4. A member clicks **Open in FigCraft Desktop**. The server checks the web session and current permissions and issues a temporary `figcraft://join` link for that document. The browser asks to launch Desktop. **Open in browser** remains available.
-5. In a deployed stack Desktop connects directly over WSS. Members can close the catalog tab and see changes in both editors. To reopen a document, return to the catalog for a fresh link.
+4. A member clicks **Open in FigCraft Desktop**. The server checks the web session and current permissions and issues a temporary `figcraft://join` link for that document. The browser asks to launch Desktop. **Preview** opens a read-only view in the browser.
+5. In a deployed stack Desktop connects directly over WSS. Members can close the catalog tab and continue editing in Desktop. To reopen a document, return to the catalog for a fresh link.
 6. Share a regular Workspace HTTPS page URL with colleagues. Each recipient passes their own access check. The owner invites new members.
 
 A personalized Online tab, device enrollment and direct publishing from Desktop are outside the first release. The [Desktop 0.21.0 investigation](tests/desktop-auth/README.md) records the constraints.
@@ -29,7 +29,7 @@ Teams own projects. A person can join multiple teams. The Workspace administrato
 ## Web authentication and links
 
 - **Sign-in.** Better Auth manages the web session. Server checks cover catalog data, search scope, previews and design actions.
-- **Opening a document.** The client sends the design ID and requested editor. The server derives the role, requests a dedicated expiring link from the private `figcraft-server` and returns it only to the caller. The administrative key stays on the server.
+- **Opening a document.** The client sends the design ID and either `desktop` or `preview`. The server derives the role, requests a dedicated expiring link from the private `figcraft-server` and returns it only to the caller. The administrative key stays on the server.
 - **Trust boundary.** Anyone holding a [FigCraft link](https://github.com/storytold/figcraft/blob/v0.21.0/docs/server.md#joining) can use it until revocation or expiry. The issuance record identifies the intended recipient. It cannot establish who actually connected. Treat links as reusable. Keep tokens out of the catalog, logs and analytics. Disable caching for responses containing links.
 - **Expiry and revocation.** Test reconnects after interruption. Explicitly revoke affected links on role downgrades, member removal or moves. Logout revokes links for that web session. Closing a tab preserves the session.
 
@@ -70,7 +70,7 @@ PostgreSQL stores users, teams, memberships, projects, roles, invitations and Fi
 ### 2. Open one document from the web catalog
 
 - [x] Test separate `edit` and `view` links on a private 0.21.0 server in two Desktop profiles. Reject viewer edits and disconnect the viewer on revocation while keeping the editor connected.
-- [x] Connect the CLI adapter to an isolated server. Build a catalog with local sign-in, a test project, Web, Desktop and preview.
+- [x] Connect the CLI adapter to an isolated server. Build a catalog with local sign-in, a test project, Desktop and browser preview.
 - [x] Verify the `figcraft://join` system prompt and cancellation in Chrome on macOS. Open the same link via `collab.join` in a separate Desktop profile.
 - [ ] Accept the prompt in a regular profile and verify the full one-click Chrome-to-Desktop handoff.
 - [x] Check bidirectional sync, closing the catalog tab, reopening and edit persistence after restart.

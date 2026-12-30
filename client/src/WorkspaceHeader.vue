@@ -25,7 +25,6 @@ const emit = defineEmits<{
   show: [mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 'search']
   navigate: [page: Page]
   logout: []
-  invite: []
   refresh: []
   sort: [key: keyof typeof sorts]
 }>()
@@ -131,23 +130,17 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
         <button
           v-if="project && managesTeam(team)"
           class="icon"
-          :title="t('access.members')"
+          :title="t('access.title')"
           :aria-label="t('access.members')"
           @click="navigate('access')"
         >
           <Icon name="members" />
         </button>
-        <button
-          v-if="section === 'projects' && managesTeam(team)"
-          class="icon"
-          :aria-label="t('project.new')"
-          @click="show('project')"
-        >
-          <Icon name="newFolder" />
-        </button>
         <template v-if="section !== 'projects' && hasDocs">
           <Menu presentation="auto" v-if="!project">
-            <MenuTrigger class="icon" :aria-label="t('catalog.sort')"><Icon name="sort" /></MenuTrigger>
+            <MenuTrigger class="icon" :title="t(sorts[sort])" :aria-label="t('catalog.sort')"
+              ><Icon name="sort"
+            /></MenuTrigger>
             <MenuContent class="popup" align="end">
               <MenuItem v-for="(label, key) in sorts" :key="key" :value="key" @select="$emit('sort', key)">
                 <span class="mr-auto">{{ t(label) }}</span><Icon v-if="sort === key" name="check" />
@@ -156,6 +149,7 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
           </Menu>
           <button
             class="icon"
+            :title="list ? t('catalog.grid') : t('catalog.list')"
             :aria-label="list ? t('catalog.grid') : t('catalog.list')"
             @click="layout = list ? 'grid' : 'list'"
           >
@@ -163,14 +157,6 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
           </button>
         </template>
       </template>
-      <button
-        v-else-if="page === 'access'"
-        class="row invite"
-        :aria-label="t('access.invite')"
-        @click="$emit('invite')"
-      >
-        <Icon name="members" /><span>{{ t('access.invite') }}</span>
-      </button>
       <button class="icon search" :aria-label="t('search.open')" :title="t('search.shortcut')" @click="show('search')">
         <Icon name="search" />
       </button>
@@ -201,8 +187,8 @@ function show(mode: 'team' | 'renameTeam' | 'project' | 'create' | 'import' | 's
         <MenuItem value="profile" @select="navigate('profile')"
           ><Icon name="profile" />{{ t('settings.profile') }}</MenuItem
         >
-        <MenuItem v-if="managesTeam(team) && projects.length" value="access" @select="navigate('access')"
-          ><Icon name="members" />{{ t('access.members') }}</MenuItem
+        <MenuItem v-if="managesTeam(team) && page !== 'manage'" value="manage" @select="navigate('manage')"
+          ><Icon name="members" />{{ t('settings.members') }}</MenuItem
         >
         <MenuItem v-if="data.user.workspaceAdmin && page !== 'admin'" value="admin" @select="router.push('/admin')"
           ><Icon name="team" />{{ t('admin.title') }}</MenuItem

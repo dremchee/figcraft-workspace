@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const editor = z.enum(['web', 'desktop', 'preview'])
+export const editor = z.enum(['desktop', 'preview'])
 export type Editor = z.infer<typeof editor>
 
 export function readInvitation(value: string) {
@@ -19,11 +19,9 @@ export function readInvitation(value: string) {
   return { file, token }
 }
 
-const viewers = { web: '/figcraft/', preview: '/figcraft/embed' }
-
 export function editorDestination(target: Editor, invitation: string) {
   readInvitation(invitation)
   if (target === 'desktop') return invitation
   // Fragments stay local to the browser.
-  return viewers[target] + '#join=' + encodeURIComponent(invitation)
+  return '/figcraft/embed#join=' + encodeURIComponent(invitation)
 }

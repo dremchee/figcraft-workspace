@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import ModalActions from './ModalActions.vue'
+import DesignSummary from './DesignSummary.vue'
 import FileAccess from './FileAccess.vue'
 import WorkspaceSelect from './WorkspaceSelect.vue'
 import { t } from './i18n.ts'
-import { shallowRef, computed } from 'vue'
+import { shallowRef, computed, nextTick } from 'vue'
 import { renderSVG } from 'uqr'
 import type { Catalog, Design } from '@workspace/shared'
 import { date, message, request } from './catalog'
@@ -24,6 +26,7 @@ const durations = computed(() => [
 const busy = shallowRef(false)
 const error = shallowRef('')
 const copied = shallowRef(false)
+const revoking = shallowRef<string>()
 type GuestLink = { id: string; url: string }
 const link = shallowRef<GuestLink>()
 const passes = computed(() => props.data.guests.filter(g => g.fileId === props.doc.id))
@@ -44,6 +47,7 @@ async function guest(id?: string) {
     if (id) {
       await request({ action: 'unshare', id })
       if (link.value?.id === id) link.value = undefined
+      revoking.value = undefined
     } else {
       link.value = await request<GuestLink>({ action: 'share', fileId: props.doc.id, hours: hours.value })
     }
@@ -56,6 +60,7 @@ async function guest(id?: string) {
 }
 async function copy() {
   if (!url.value) return
+  error.value = ''
   try {
     await navigator.clipboard.writeText(url.value)
     copied.value = true
@@ -64,22 +69,34 @@ async function copy() {
   }
 }
 
+async function confirmRevoke(id: string, event: MouseEvent) {
+  const row = (event.currentTarget as HTMLElement).closest('.guest-link')
+  revoking.value = id
+  error.value = ''
+  await nextTick()
+  row?.querySelector<HTMLButtonElement>('.modal-actions .secondary')?.focus({ preventScroll: true })
+  row?.scrollIntoView({ block: 'nearest' })
+}
+
 function resetFeedback() {
+  revoking.value = undefined
   copied.value = false
   error.value = ''
 }
 </script>
 <template>
   <Modal :title="t('share.title')" :busy="busy" @close="emit('close')">
-    <h3 class="truncate">{{ doc.name }}</h3>
+    <DesignSummary :doc="doc" :project="data.projects.find(p => p.id === doc.projectId)?.name" />
     <FileAccess v-if="canShare && data.fileGrants" :doc="doc" :data="data" @refresh="emit('refresh')" />
     <WorkspaceSelect
+      v-if="canShare"
       v-model="audience"
       :label="t('share.audience')"
       :items="audiences"
       :disabled="busy"
       @update:model-value="resetFeedback"
     />
+    <strong v-else>{{ t('share.members') }}</strong>
     <p v-if="audience === 'members'">{{ t('share.memberHint') }}</p>
     <template v-else>
       <p>{{ t('share.guestHint') }}</p>
@@ -93,25 +110,62 @@ function resetFeedback() {
         :aria-label="audience === 'members' ? t('share.memberLink') : t('share.guestLink')"
         @focus="($event.target as HTMLInputElement).select()"
       />
-      <button class="btn primary w-full" @click="copy">{{ copied ? t('common.copied') : t('share.copyView') }}</button>
+      <button class="btn primary w-full" aria-live="polite" :disabled="busy" @click="copy">
+        {{ copied ? t('common.copied') : t('share.copyView') }}
+      </button>
       <div class="row share-qr">
         <img :src="qr" :alt="audience === 'members' ? t('share.memberQr') : t('share.guestQr')" />
         <div>
           <strong>{{ t('share.qr') }}</strong>
           <p v-if="local">{{ t('share.local') }}</p>
           <p v-else>{{ t('share.scan') }}</p>
-          <a class="link" :href="qr" :download="`qr-${doc.id}-${audience}.svg`">{{ t('share.download') }}</a>
+          <a class="btn secondary" :href="qr" :download="`qr-${doc.id}-${audience}.svg`">{{ t('share.download') }}</a>
         </div>
       </div>
     </template>
-    <div v-for="pass in passes" :key="pass.id" class="row justify-between">
-      <p>{{ t('share.expires', { date: date.format(new Date(pass.expiresAt)) }) }}</p>
-      <button class="link danger" :disabled="busy" @click="guest(pass.id)">{{ t('common.revoke') }}</button>
-    </div>
+    <section v-if="canShare && passes.length" class="guest-links">
+      <strong>{{ t('share.activeLinks') }} · {{ passes.length }}</strong>
+      <div v-for="pass in passes" :key="pass.id" class="guest-link">
+        <div class="row justify-between">
+          <p>{{ t('share.expires', { date: date.format(new Date(pass.expiresAt)) }) }}</p>
+          <button
+            v-if="revoking !== pass.id"
+            class="btn secondary"
+            :disabled="busy"
+            @click="confirmRevoke(pass.id, $event)"
+          >
+            {{ t('common.revoke') }}
+          </button>
+        </div>
+        <template v-if="revoking === pass.id">
+          <p class="danger">{{ t('share.revokeHint') }}</p>
+          <ModalActions :busy="busy" @cancel="resetFeedback">
+            <button type="button" class="btn destructive" :disabled="busy" @click="guest(pass.id)">
+              {{ t('common.revoke') }}
+            </button>
+          </ModalActions>
+        </template>
+      </div>
+    </section>
     <p v-if="error" role="alert">{{ error }}</p>
   </Modal>
 </template>
 <style scoped>
+.guest-links {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.guest-link {
+  scroll-margin-block: 16px;
+}
+.guest-link .btn {
+  flex-shrink: 0;
+}
+.guest-link .danger {
+  margin-block: 8px 12px;
+}
 .share-qr {
   gap: 18px;
   border-top: 1px solid var(--line);
@@ -128,7 +182,12 @@ function resetFeedback() {
 .share-qr p {
   margin: 4px 0 10px;
 }
-.share-qr a {
-  color: var(--accent);
+@media (max-width: 360px) {
+  .share-qr {
+    gap: 12px;
+  }
+  .share-qr img {
+    width: 40vw;
+  }
 }
 </style>

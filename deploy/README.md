@@ -10,7 +10,7 @@ The API and FigCraft Server use UID and GID 1000 by default. On Linux, set `LOCA
 
 Use `docker compose down` to stop. Keep the project name and the `pgdata` volume across upgrades. Both Compose configurations share the same local project, data, and port. Stop one before switching to the other. The development command `bun run local:up` uses `deploy/compose.local.yaml` with host build outputs and the current user's IDs. Run it before using the development restore workflow or integration tests.
 
-For the FigCraft Web fallback, Caddy also serves `localhost` on the same loopback port. Open the catalog on 127.0.0.1. The download script creates a separate `preview.html` that loads `preview-bridge.js` in the iframe. Rebuild the stack after updating the editor or Caddy configuration.
+For the FigCraft Web fallback, Caddy also serves `localhost` on the same loopback port. Open the catalog on 127.0.0.1. The download script creates a separate `preview.html` that loads `preview-bridge.js` in the iframe. Rebuild the stack after updating the embed or Caddy configuration.
 
 ## Persistent data
 
@@ -30,11 +30,11 @@ Serve the viewer from the Workspace origin, including the workers, `/viewer/engi
 
 ### Proposed Caddy routes on the main HTTPS domain
 
-| Path          | Destination                                                  |
-| ------------- | ------------------------------------------------------------ |
-| `/api/*`      | Nitro                                                        |
-| `/figcraft/*` | Official FigCraft Web 0.21.0 build, including the embed page |
-| `/ws/*`       | WebSocket endpoint on the private figcraft-server            |
-| Other paths   | Vue client, including design previews                        |
+| Path          | Destination                                                   |
+| ------------- | ------------------------------------------------------------- |
+| `/api/*`      | Nitro                                                         |
+| `/figcraft/*` | FigCraft Web 0.21.0 assets and read-only /figcraft/embed only |
+| `/ws/*`       | WebSocket endpoint on the private figcraft-server             |
+| Other paths   | Vue client, including design previews                         |
 
 Verify CLI access to the data directory and internal server address in the deployment package. Keep PostgreSQL, the internal port and the server key private. Leave public publishing and FigCraft’s own team listing disabled.

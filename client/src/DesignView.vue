@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { labels, type Catalog, type Design } from './catalog'
-import { designRole } from './preferences'
-import { projectPath } from './paths'
+import type { Catalog, Design } from './catalog'
+import { projectPath, viewPath } from './paths'
 import { t } from './i18n'
+import Modal from './Modal.vue'
 import Canvas from './Canvas.vue'
 import ViewerHeader from './ViewerHeader.vue'
 import Icon from './Icon.vue'
@@ -14,17 +14,21 @@ const emit = defineEmits<{ desktop: [doc: Design] }>()
 const route = useRoute()
 const current = computed(() => props.data.documents.find(d => d.id === route.params.id))
 const project = computed(() => props.data.projects.find(p => p.id === current.value?.projectId))
-const role = computed(() => designRole(current.value, project.value))
-const preview = computed(() => route.name === 'view' || role.value === 'viewer')
 const note = shallowRef('')
+const manualLink = shallowRef('')
+let timer: ReturnType<typeof setTimeout>
+onUnmounted(() => clearTimeout(timer))
 async function copy(id: string) {
+  clearTimeout(timer)
+  note.value = ''
   try {
-    await navigator.clipboard.writeText(location.origin + '/view/' + id)
+    await navigator.clipboard.writeText(location.origin + viewPath(id))
     note.value = t('share.copied')
   } catch {
-    note.value = location.origin + '/view/' + id
+    manualLink.value = location.origin + viewPath(id)
+    return
   }
-  setTimeout(() => {
+  timer = setTimeout(() => {
     note.value = ''
   }, 3500)
 }
@@ -32,12 +36,22 @@ async function copy(id: string) {
 
 <template>
   <div v-if="note" role="status" class="toast">{{ note }}</div>
+  <Modal v-if="manualLink" :title="t('share.copyLink')" @close="manualLink = ''">
+    <p>{{ t('errors.copy') }}</p>
+    <input
+      readonly
+      :value="manualLink"
+      :aria-label="t('share.memberLink')"
+      autofocus
+      @focus="($event.target as HTMLInputElement).select()"
+    />
+  </Modal>
   <main class="h-dvh flex flex-col">
     <ViewerHeader
       :back="project ? projectPath(project.id) : '/'"
       :title="current?.name || t('design.unavailable')"
-      :preview="preview"
-      :status="current && (preview ? t('viewer.readOnly') : t(labels[role]))"
+      preview
+      :status="current && t('viewer.readOnly')"
     >
       <template v-if="current && project">
         <button class="icon" :aria-label="t('share.copyLink')" :title="t('share.copyLink')" @click="copy(current.id)">
@@ -45,24 +59,19 @@ async function copy(id: string) {
         </button>
         <span class="viewer-divider" aria-hidden="true" />
         <button
-          class="viewer-desktop"
+          class="viewer-action btn primary"
           :title="t('viewer.desktop')"
           :aria-label="t('viewer.desktop')"
           @click="emit('desktop', current)"
         >
-          <Icon name="desktop" /><span>{{ t('viewer.desktopShort') }}</span>
+          <Icon name="desktop" /><span>{{ t('viewer.desktop') }}</span>
         </button>
-        <RouterLink
-          v-if="preview && role !== 'viewer'"
-          class="viewer-action btn primary"
-          :to="'/edit/' + current.id"
-          :aria-label="t('viewer.edit')"
-          :title="t('viewer.web')"
-        >
-          <Icon name="web" /><span>{{ t('viewer.edit') }}</span>
-        </RouterLink>
       </template>
     </ViewerHeader>
-    <Canvas v-if="current" :id="current.id" :preview="preview" />
+    <Canvas v-if="current" :id="current.id" />
+    <div v-else class="viewer-message flex-1">
+      <h2>{{ t('errors.missing') }}</h2>
+      <RouterLink class="btn primary" to="/">{{ t('nav.back') }}</RouterLink>
+    </div>
   </main>
 </template>

@@ -32,12 +32,12 @@ watch(
 <template>
   <main v-if="pass" class="h-dvh flex flex-col">
     <ViewerHeader :title="pass.name" :status="t('viewer.guest')" preview />
-    <Canvas id="" preview :pass="pass" />
+    <Canvas id="" :pass="pass" />
   </main>
   <main v-else-if="error" class="login">
-    <div class="panel">
+    <div class="panel message">
       <h2>{{ error }}</h2>
-      <RouterLink class="btn" to="/">{{ t('nav.home') }}</RouterLink>
+      <RouterLink class="btn primary" to="/">{{ t('nav.home') }}</RouterLink>
     </div>
   </main>
   <main v-else class="login">{{ t('common.loading') }}</main>

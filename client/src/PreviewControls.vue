@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vu
 import type { Camera, RenderMessage, View, ViewerInfo, ViewerSource } from './preview/types'
 
 const props = defineProps<{ src?: string; engine?: ViewerSource }>()
-const emit = defineEmits<{ fallback: []; document: [info: ViewerInfo] }>()
+const emit = defineEmits<{ fallback: []; chooseFile: []; document: [info: ViewerInfo] }>()
 const frame = useTemplateRef('frame')
 const surface = useTemplateRef('surface')
 const pad = useTemplateRef('pad')
@@ -316,15 +316,15 @@ onUnmounted(() => {
       <button :aria-label="t('viewer.zoomIn')" @click="transform(0, 0, 4 / 3)">+</button>
     </div>
   </template>
-  <div
-    v-if="loading || error"
-    class="layer grid place-content-center text-center gap-4 bg-[var(--bg)] text-[color:var(--text)]"
-  >
+  <div v-if="loading || error" class="layer viewer-message">
     <span role="status">{{ error || t('viewer.loading') }}</span>
-    <button v-if="error && engine && src && ready && !sessionClosed" class="btn" @click="emit('fallback')">
+    <button v-if="error && engine && src && ready && !sessionClosed" class="btn secondary" @click="emit('fallback')">
       {{ t('viewer.fallback') }}
     </button>
-    <button v-if="error" class="btn" @click="retry">{{ t('viewer.reconnect') }}</button>
+    <button v-if="error && engine && 'file' in engine" class="btn primary" @click="emit('chooseFile')">
+      {{ t('viewer.choose') }}
+    </button>
+    <button v-else-if="error" class="btn primary" @click="retry">{{ t('viewer.reconnect') }}</button>
   </div>
 </template>
 <style scoped>
@@ -361,8 +361,9 @@ onUnmounted(() => {
   display: flex;
   padding: 3px;
   border-radius: 10px;
-  background: var(--bg);
-  box-shadow: 0 3px 16px #14132235;
+  background: var(--menu);
+  border: 1px solid var(--line);
+  box-shadow: var(--popup-shadow);
 }
 .zoom button {
   padding: 6px 12px;

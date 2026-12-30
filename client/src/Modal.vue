@@ -19,7 +19,10 @@ defineEmits<{ close: [] }>()
       <div class="row">
         <DialogTitle :class="search ? 'sr-only' : 'mr-auto'">{{ title }}</DialogTitle>
         <slot name="search" />
-        <DialogClose :aria-label="t('common.close')" class="icon" :disabled="busy"><Icon name="close" /></DialogClose>
+        <DialogClose v-if="search" class="close-search">{{ t('common.close') }}</DialogClose>
+        <DialogClose v-else :aria-label="t('common.close')" class="icon" :disabled="busy"
+          ><Icon name="close"
+        /></DialogClose>
       </div>
       <slot />
     </DialogContent>

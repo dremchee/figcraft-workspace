@@ -1,5 +1,9 @@
 import type { sections } from './catalog'
 
+export function viewPath(id: string) {
+  return '/view/' + encodeURIComponent(id)
+}
+
 export function projectPath(id: string) {
   return '/projects/' + encodeURIComponent(id)
 }

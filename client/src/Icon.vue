@@ -5,7 +5,7 @@ const paths = {
   more: 'M4 12h0M12 12h0M20 12h0',
   bell: 'M6 9a6 6 0 0 1 12 0c0 3.5.7 5.2 2 7v1H4v-1c1.3-1.8 2-3.5 2-7ZM10 20a2.5 2.5 0 0 0 4 0',
   checks: 'M2 12l4 4 9-10M9 14l3 3 10-11',
-  newFolder: 'M2 5h8l2 3h10v12H2zM12 11v6M9 14h6',
+  eyeOff: 'M3 3l18 18M10 5Q17 4 22 12l-3 4M6 7l-4 5q6 10 15 6M10 10a3 3 0 0 0 4 4',
   back: 'M20 12H4m7-7-7 7 7 7',
   team: 'M4 20V8h4V4h8v4h4v12zM8 8v12M16 8v12M12 8v1m0 3v1m0 4v3',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
@@ -31,7 +31,6 @@ const paths = {
   folder: 'M2 5h8l2 3h10v12H2z',
   close: 'M5 5l14 14M19 5 5 19',
   desktop: 'M3 4h18v13H3zM12 17v4M8 21h8',
-  web: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18M12 3q8 9 0 18',
 }
 defineProps<{ name: keyof typeof paths }>()
 </script>

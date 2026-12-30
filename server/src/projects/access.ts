@@ -30,7 +30,7 @@ export function fileAccess(project: Role | null, override: ProjectRole | null | 
 
 export function editorAccess(role: Role, target: Editor): FigcraftAccess {
   if (!Object.hasOwn(rights, role)) throw Error('Unknown project role')
-  return target === 'preview' ? 'view' : rights[role]
+  return target === 'desktop' ? rights[role] : 'view'
 }
 
 export function canEditFiles(role: Role) {

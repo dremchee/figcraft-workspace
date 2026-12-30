@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dremchee/figcraft-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/dremchee/figcraft-workspace/actions/workflows/ci.yml)
 
-A self-hosted team catalog for FigCraft. Sign in on the web, organize designs into projects, share read-only links and collaborate in FigCraft Web or Desktop. The client uses Vue, UI SDK and UnoCSS. The Nitro API uses Better Auth, Drizzle and PostgreSQL. FigCraft Server stores the documents.
+A self-hosted team catalog for FigCraft. Sign in on the web, organize designs into projects, share read-only previews and edit designs together in FigCraft Desktop. The client uses Vue, UI SDK and UnoCSS. The Nitro API uses Better Auth, Drizzle and PostgreSQL. FigCraft Server stores the documents.
 
 [Run locally](#run-locally) · [Roadmap](PLAN.md) · [Architecture](docs/architecture.md) · [Verification](docs/verification.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
@@ -47,7 +47,7 @@ When upgrading from stage 2, Workspace imports `.local/runtime/catalog.json` int
 
 Workspace follows the browser’s preferred languages and falls back to English. Choose a language on the sign-in page or under **Profile → Settings → Language**. The browser remembers the choice on this device. Choose **Browser default** to reset it.
 
-The interface supports English, Russian, Spanish, French, German, Brazilian Portuguese, Simplified Chinese and Japanese. Changing languages preserves user content and stored project names. FigCraft Web and Desktop have their own settings.
+The interface supports English, Russian, Spanish, French, German, Brazilian Portuguese, Simplified Chinese and Japanese. Changing languages preserves user content and stored project names. FigCraft Desktop has its own language setting.
 
 To edit a translation, open the matching [dictionary](shared/src/locales/). Use stable keys such as `auth.signIn` and `access.inviteTo`. Keep the same named placeholders in every language. Translate complete sentences so translators can move placeholders. The English dictionary defines the keys and parameter types. Run `bun run typecheck` and `bun run test` to check coverage, interpolation and plural forms.
 
@@ -157,7 +157,9 @@ Workspace stores the latest 100 notifications per account, including read status
 
 Switch between **Recent**, **All designs** and **Projects** from the title menu. Recent shows up to 18 designs last opened or added in the selected team. Search all accessible projects in that team with ⌘K or Ctrl+K. **Create** offers a new design or project and includes import on mobile.
 
-Click a cover or open a search result to choose **Preview**, **In browser** or **FigCraft Desktop**. Preview always opens read-only. The browser option uses FigCraft Web with your project permissions. Choose **Remember my choice** to skip this dialog on this device. To restore it, select **Settings → Open designs in → Ask every time**. The browser may still ask for permission to launch Desktop. The browser also saves the theme and catalog layout. The card’s **•••** menu includes **Preview**, **Open in browser** for Web and **Open in FigCraft Desktop** for the system `figcraft://join` handler. Closing a tab preserves the Desktop connection. Signing out revokes links for the current session.
+Click a cover or open a search result to choose **Preview** or **FigCraft Desktop**. Browser previews are read-only for everyone. Use Desktop to edit or comment according to your permissions. Both actions are available from the card’s **•••** menu.
+
+Choose **Remember my choice** to skip this dialog on this device. To restore it, select **Settings → Open designs in → Ask every time**. Older browser editing preferences and `/edit/<id>` links open the preview. The browser may ask for permission to launch Desktop via `figcraft://join`. Closing the browser tab preserves the Desktop connection. Signing out revokes links for the current session.
 
 **Preview**, `/view/<id>` and guest links use the FigCraft engine in a worker. Drag, use the trackpad, hold Ctrl/⌘ while scrolling or use the zoom controls. The viewer shows an overview first, refines details and reuses tiles in tab memory. Unsupported browsers or startup failures fall back to FigCraft Web with the same view permission. Add `?engine=web` before the URL fragment to force this mode.
 

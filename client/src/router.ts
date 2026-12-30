@@ -43,7 +43,7 @@ export const router = createRouter({
         { path: 'invite', name: 'invite', component: AuthPanel },
         { path: 'viewer', name: 'viewer', component: () => import('./LocalViewer.vue') },
         { path: 'view/:id([a-f0-9]{16})', name: 'view', component: design },
-        { path: 'edit/:id([a-f0-9]{16})', name: 'edit', component: design },
+        { path: 'edit/:id([a-f0-9]{16})', redirect: { name: 'view' } },
         { path: ':pathMatch(.*)*', name: 'missing', component: Library },
       ],
     },

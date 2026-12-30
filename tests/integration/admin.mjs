@@ -82,10 +82,10 @@ try {
     JSON.parse(readFileSync(dirname(file) + '/runtime/figcraft/files/' + id + '/links.json', 'utf8')),
     [],
   )
-  assert.equal((await restored({ action: 'open', fileId: id, editor: 'web' })).access, 'edit')
+  assert.equal((await restored({ action: 'open', fileId: id, editor: 'desktop' })).access, 'edit')
   const viewer = await client(4183)
   await viewer(reader)
-  assert.equal((await viewer({ action: 'open', fileId: id, editor: 'web' })).access, 'view')
+  assert.equal((await viewer({ action: 'open', fileId: id, editor: 'desktop' })).access, 'view')
   await viewer({ action: 'rename', fileId: id, name: 'Forbidden' }, 403)
   assert.equal((await api()).documents.find(d => d.id === id).name, 'After snapshot')
   console.log('Isolated restore, invalidation of old grants, reader permissions and intact source passed')

@@ -40,6 +40,7 @@ onMounted(async () => {
   }
 })
 async function submit() {
+  if (busy.value || (invitation && (!offer.value || (props.user && props.user.email !== offer.value.email)))) return
   busy.value = true
   error.value = ''
   try {
@@ -83,18 +84,20 @@ async function submit() {
               minlength="12"
               maxlength="128"
               required
-              :placeholder="registering ? t('auth.passwordHint') : ''"
+              :aria-describedby="registering ? 'password-hint' : undefined"
               :autocomplete="registering ? 'new-password' : 'current-password'"
             />
             <button
               type="button"
               class="icon"
               :aria-label="reveal ? t('auth.hidePassword') : t('auth.showPassword')"
+              :title="reveal ? t('auth.hidePassword') : t('auth.showPassword')"
               @click="reveal = !reveal"
             >
-              <Icon name="eye" />
+              <Icon :name="reveal ? 'eyeOff' : 'eye'" />
             </button>
           </div>
+          <small v-if="registering" id="password-hint">{{ t('auth.passwordHint') }}</small>
         </template>
         <p v-if="user && user.email !== offer?.email">
           {{ t('auth.wrongAccount', { email: offer?.email ?? '', user: user.email }) }}
@@ -110,11 +113,19 @@ async function submit() {
                   : t('auth.signIn')
           }}
         </Button>
-        <button v-if="user" type="button" class="link" @click="emit('logout')">{{ t('auth.switchAccount') }}</button>
+        <button
+          v-if="user"
+          type="button"
+          class="btn w-full"
+          :class="user.email !== offer?.email ? 'primary' : 'secondary'"
+          @click="emit('logout')"
+        >
+          {{ t('auth.switchAccount') }}
+        </button>
       </template>
       <p v-else-if="!error">{{ t('auth.checkInvite') }}</p>
       <p v-if="error" role="alert">{{ message(error) }}</p>
-      <RouterLink v-if="invitation" class="btn w-full" to="/">{{ t('auth.back') }}</RouterLink>
+      <RouterLink v-if="invitation" class="btn secondary w-full" to="/">{{ t('auth.back') }}</RouterLink>
       <p v-else>{{ t('auth.inviteOnly') }}</p>
       <LanguageSelect />
     </form>

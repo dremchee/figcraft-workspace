@@ -21,7 +21,7 @@ defineProps<{ title: string; back?: string; status?: string; preview?: boolean }
 .viewer-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   height: 66px;
   flex: none;
   padding: 0 clamp(16px, 3vw, 40px);
@@ -38,7 +38,7 @@ defineProps<{ title: string; back?: string; status?: string; preview?: boolean }
 }
 .back {
   min-height: 38px;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 500;
   color: var(--secondary);
   letter-spacing: -0.02em;

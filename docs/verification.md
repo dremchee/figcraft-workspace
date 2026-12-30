@@ -2,11 +2,13 @@
 
 These checks used FigCraft Server, Web and Desktop 0.21.0, Google Chrome and Docker on a local Apple Silicon Mac. See the [README](../README.md) for setup.
 
-## One document in two editors
+## Desktop editing and browser preview
 
 An editor created a design in the catalog. The Desktop action returned a link containing the document ID. A separate check in a regular Chrome window on macOS showed the system prompt to open FigCraft. Pressing Escape left the catalog available.
 
-For reproducible testing, `bun run test:workspace` passes the same UI link to `collab.join` in a separate real FigCraft Desktop process. It creates a temporary profile, opens the document in FigCraft Web and checks for a second client. Accepting the system prompt in the user’s primary profile remains untested. Normal launches use the `figcraft://` handler.
+For reproducible testing, `bun run test:workspace` passes the same UI link to `collab.join` in a separate real FigCraft Desktop process. It creates a temporary profile, opens the document in the read-only browser preview and checks that Desktop changes reach that preview. Accepting the system prompt in the user’s primary profile remains untested. Normal launches use the `figcraft://` handler.
+
+### Historical checks with the former Web editor
 
 - A shape added in Web appeared on the Mac. A second shape was added on the Mac after the tab closed. Both appeared after reopening Web, were visible in preview and survived a server restart.
 - A commenter could add a comment. Drawing a shape failed. A viewer received `view` and a create request returned 403. An editor opening a preview also received `view`.

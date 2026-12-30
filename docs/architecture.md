@@ -9,7 +9,7 @@ Caddy serves Vue and official FigCraft Web assets, proxies HTTP to Nitro and rou
 - `/teams/:teamId`, `/teams/:teamId/all` and `/teams/:teamId/projects` show recent designs, all designs and the project list. The corresponding shortcuts `/`, `/all` and `/projects` use the first available team.
 - `/projects/:projectId` opens a project. Its `/members` page requires management rights. Team managers use `/teams/:teamId/manage`. The Workspace administrator has a separate `/admin` interface. Old catalog links with `project`, `team` or `section` query parameters redirect to the matching path.
 - `/settings` and `/profile` keep the previous catalog selection in the browser history entry. Opening either URL directly uses the first available team. The client checks the selection against the signed-in user's catalog.
-- `/view/:id`, `/edit/:id` and `/viewer` load preview, editing and local file views on demand. Guest links open outside the authenticated catalog. Invitation and guest tokens remain in URL fragments.
+- `/view/:id` and `/viewer` load shared and local previews on demand. Guest links open outside the authenticated catalog. Invitation and guest tokens remain in URL fragments.
 
 ## Authentication and permissions
 
@@ -26,7 +26,7 @@ Caddy serves Vue and official FigCraft Web assets, proxies HTTP to Nitro and rou
 - `invitations` stores a token hash, address, project, role and timestamps. Registration alone grants no permissions. Acceptance, membership and role assignment share one transaction. Reissuing an invitation for the same project replaces the previous one.
 - `documents` maps a project to a FigCraft Server ID. Uploads pass size and signature checks before CLI validation. For a blank design, Workspace creates a single-page archive using FigCraft page defaults. After publishing, the API validates the ID and requires exactly two distinct initial links with edit and view access. Both are revoked before catalog insertion. If verification or revocation fails with a known file ID, the API requests deletion of the created file. Case-insensitive names and import fingerprints are unique per project. On a database write failure, the API tries to delete the newly created document. A crash between CLI and PostgreSQL operations requires separate reconciliation.
 - `documents.thumbnail` stores `thumbnails/<id>.png` after import, `thumbnails/<id>.card.<revision>.png` after rendering, or `NULL`. The API extracts `thumbnail.png` up to 512 KiB into `/state/thumbnails/`. The catalog returns `/api/workspace?thumbnail=<id>`. Before reading a file the server checks the session and current project access. Caddy keeps the directory private.
-- `recent` stores the last Web, Desktop or preview link issue time per user and document. Guests leave history unchanged. The catalog selects the current user’s history only for accessible documents. `documents.bytes` records the original import size.
+- `recent` stores the last Desktop or preview link issue time per user and document. Guests leave history unchanged. The catalog selects the current user’s history only for accessible documents. `documents.bytes` records the original import size.
 - `guest_passes` grants access to one design without exposing the catalog. Guest and invitation tokens travel in URL fragments and POST bodies. The database stores their hashes. Owners can grant guest access for an hour to a week.
 
 ## Notification center
@@ -61,10 +61,10 @@ Role changes and removal mark affected links for revocation in the same transact
 
 ## Clients
 
-- `/edit/<id>` opens Web in an iframe with `?control`. The page calls `collab.join` and waits for confirmation from `collab.peers`. The page and editor share a trusted origin.
+- Legacy `/edit/<id>` links redirect to `/view/<id>`. The open command accepts `desktop` and `preview`. Only Desktop requests can receive edit or comment permissions.
 - `/view/<id>` and `/guest#…` start the [viewer](../viewer/README.md). `Canvas.vue` passes a view link to `viewer-engine.worker.js`. The engine verifies the effective session permission and receives WebSocket updates. The viewer removes the canvas on session closure.
 - `PreviewControls.vue` forwards camera movements to `paint.worker.ts` at most once per frame. The paint worker receives images and coordinates only. The engine prepares tiles separately and transfers the assembled frame through MessageChannel.
 - Unsupported browsers, worker startup failures and `?engine=web` use the [FigCraft Web embed](https://github.com/storytold/figcraft/blob/v0.21.0/docs/server.md#embedding-a-file-in-another-page). Fallback reuses the original link. Local iframe isolation uses localhost with 127.0.0.1 as the allowed parent. Same-origin embedding is available when isolation is unavailable. Revocation ends the session in every mode.
-- Desktop receives a temporary link on demand and connects directly through `/ws/`. Browsers cannot determine whether the system handled the external protocol, so the interface offers retry and Web actions.
+- Desktop receives a temporary link on demand and connects directly through `/ws/`. Browsers cannot determine whether the system handled the external protocol, so the interface offers retry and preview actions.
 
 [Verification results and limitations](verification.md)

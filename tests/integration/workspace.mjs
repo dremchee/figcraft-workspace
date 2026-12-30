@@ -50,21 +50,14 @@ async function login(role, owner, projectId) {
   await page.locator('.profile').waitFor()
   return page
 }
-async function web(page, id, access) {
-  await page
-    .locator('article')
-    .filter({ has: page.locator('a[href="/view/' + id + '"]') })
-    .locator('.more')
-    .click()
-  await page.getByRole('menuitem', { name: 'Открыть в браузере' }).click()
-  await page.locator('iframe').waitFor()
-  const frame = page.frames()[1]
-  await frame.waitForFunction(() => window.figcraft)
+async function preview(page, id) {
+  await page.goto(base + '/view/' + id + '?engine=web')
+  await page.locator('.pan').waitFor()
+  const frame = await (await page.locator('iframe').elementHandle()).contentFrame()
   const call = (name, params = {}) =>
     frame.evaluate(([name, params]) => window.figcraft.execute(name, params), [name, params])
-  await until(async () => (await call('collab.peers')).status === 'live', 'web join')
-  const state = await call('collab.peers')
-  assert.equal(state.access, access)
+  await until(async () => (await call('collab.peers')).status === 'live', 'preview join')
+  assert.equal((await call('collab.peers')).access, 'view')
   return call
 }
 const rectangle = { x: 30, y: 30, width: 120, height: 85 }
@@ -100,32 +93,35 @@ try {
   page = await previous.context().newPage()
   await previous.close()
   await page.goto(base)
-  const call = await web(page, id, 'edit')
+  const call = await preview(page, id)
   const state = await desktop('collab.peers')
   assert.equal(state.access, 'edit')
   assert.equal(state.fileName, (await call('collab.peers')).fileName)
   await until(async () => (await desktop('collab.peers')).peers.length > 0, 'peer presence')
   console.log('Chrome and Desktop live', id, state.pages.length, 'pages')
   if (!fixture) {
-    await call('shape.rectangle', { ...rectangle, name: marker })
-    await until(async () => (await desktop('node.find', { name: marker })).total === 1, 'web to Desktop')
+    await assert.rejects(call('shape.rectangle', { ...rectangle, name: marker }))
+    await desktop('shape.rectangle', { ...rectangle, name: marker })
+    await until(async () => (await call('node.find', { name: marker })).total === 1, 'Desktop to preview')
     await page.close()
     await desktop('shape.rectangle', { ...rectangle, x: 175, name: marker + '-mac' })
     const reopened = await page.context().newPage()
     await reopened.goto(base)
-    const again = await web(reopened, id, 'edit')
+    const again = await preview(reopened, id)
     await until(async () => (await again('node.find', { name: marker })).total === 2, 'Desktop to web')
-    console.log('Bidirectional sync with browser closed', marker)
+    console.log('Read-only preview received Desktop edits and reopened', marker)
     const catalog = await (await reopened.request.get(base + '/api/workspace')).json()
     const projectId = catalog.documents.find(d => d.id === id).projectId
     const commenter = await login('commenter', reopened, projectId)
-    const comment = await web(commenter, id, 'comment')
+    const grant = await post(commenter, { action: 'open', fileId: id, editor: 'desktop' })
+    assert.equal((await grant.json()).access, 'comment')
+    const comment = await preview(commenter, id)
     await assert.rejects(comment('shape.rectangle', rectangle))
-    await comment('comment.add', { x: 30, y: 30, text: marker })
-    console.log('Comment accepted, shape refused')
+    await assert.rejects(comment('comment.add', { x: 30, y: 30, text: marker }))
+    console.log('Comments allowed in Desktop only')
     const participant = (await (await commenter.request.get(base + '/api/workspace')).json()).user
     assert.ok((await post(reopened, { action: 'role', userId: participant.id, projectId, role: 'viewer' })).ok())
-    await until(async () => (await comment('collab.peers')).status !== 'live', 'demoted user disconnected')
+    await commenter.getByText('Просмотр завершён.', { exact: false }).waitFor({ timeout: 15000 })
     assert.equal((await desktop('collab.peers')).status, 'live')
     console.log('Demotion disconnected commenter, Desktop still live')
     await post(commenter, { action: 'logout' })

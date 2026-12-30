@@ -52,5 +52,6 @@ export function countLabel(type: 'member' | 'design', n: number) {
 }
 
 export function fileSize(bytes: number) {
+  if (bytes / 1048576 < 0.01) return bytes.toLocaleString(locale.value, { style: 'unit', unit: 'byte' })
   return t('common.fileSize', { size: (bytes / 1048576).toLocaleString(locale.value, { maximumFractionDigits: 2 }) })
 }

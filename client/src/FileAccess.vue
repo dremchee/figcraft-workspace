@@ -4,6 +4,7 @@ import type { Catalog, Design, ProjectRole } from '@workspace/shared'
 import { t } from './i18n'
 import { labels, message, request } from './catalog'
 import { managePath } from './paths'
+import WorkspaceRow from './WorkspaceRow.vue'
 import WorkspaceSelect from './WorkspaceSelect.vue'
 import Icon from './Icon.vue'
 
@@ -53,12 +54,16 @@ async function setRole(userId: string, value: ProjectRole | 'none' | 'inherit') 
     <template v-if="expanded">
       <p>{{ t('access.fileHint') }}</p>
       <div class="people">
-        <div v-for="person in people" :key="person.id" class="row">
-          <div class="mr-auto min-w-0">
-            <strong class="block truncate">{{ person.name }}</strong>
-            <p class="truncate" :title="person.email">{{ person.email }}</p>
+        <WorkspaceRow
+          v-for="person in people"
+          :key="person.id"
+          class="person member"
+          :name="person.name"
+          :detail="person.email"
+        >
+          <template #meta>
             <p>{{ t('project.label') }} · {{ person.base ? t(labels[person.base]) : t('access.none') }}</p>
-          </div>
+          </template>
           <WorkspaceSelect
             variant="compact"
             :items="items"
@@ -67,10 +72,12 @@ async function setRole(userId: string, value: ProjectRole | 'none' | 'inherit') 
             :label="t('access.roleFor', { email: person.email })"
             @update:model-value="setRole(person.id, $event)"
           />
-        </div>
+        </WorkspaceRow>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <RouterLink v-if="teamId" class="link" :to="managePath(teamId)">{{ t('team.manage') }}</RouterLink>
+      <RouterLink v-if="teamId" class="row manage-link" :to="managePath(teamId)"
+        >{{ t('team.manage') }}<Icon name="next"
+      /></RouterLink>
     </template>
   </section>
 </template>
@@ -79,9 +86,20 @@ async function setRole(userId: string, value: ProjectRole | 'none' | 'inherit') 
   border-block: 1px solid var(--line);
   padding-block: 4px;
 }
-.file-access > button {
-  padding: 9px 0;
+.file-access > button,
+.manage-link {
+  min-height: 44px;
+  padding: 8px;
   gap: 9px;
+  border-radius: 8px;
+}
+.file-access > button:hover,
+.manage-link:hover {
+  background: var(--soft);
+}
+.manage-link {
+  justify-content: space-between;
+  font-weight: 500;
 }
 .file-access svg {
   color: var(--muted);
@@ -94,19 +112,12 @@ async function setRole(userId: string, value: ProjectRole | 'none' | 'inherit') 
   max-height: 32dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
+  container-type: inline-size;
 }
-.people > .row {
-  padding: 10px 0;
-  gap: 6px;
-  border-bottom: 1px solid var(--line);
+.people .person {
+  padding-inline: 0;
 }
-.people .select-compact {
-  max-width: 51%;
-  flex: none;
-}
-.file-access .link {
-  display: inline-block;
-  padding-block: 10px;
-  font-size: 13px;
+.people .person + .person::before {
+  inset-inline: 0;
 }
 </style>

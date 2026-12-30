@@ -18,6 +18,7 @@ defineProps<{
     <div class="row-label">
       <strong class="truncate" :title="name">{{ name }}</strong>
       <p v-if="detail" class="truncate" :title="detail">{{ detail }}</p>
+      <slot name="meta" />
     </div>
     <slot />
     <Icon v-if="to" class="row-next" name="next" />

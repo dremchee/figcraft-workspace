@@ -1,18 +1,19 @@
 <script setup lang="ts">
+import DesignSummary from './DesignSummary.vue'
+import ModalActions from './ModalActions.vue'
 import { computed, onMounted, shallowRef } from 'vue'
 import { onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { editorDestination } from '@workspace/shared'
 import { t } from './i18n'
-import { designRole } from './preferences'
+import { viewPath } from './paths'
 import AuthPanel from './AuthPanel.vue'
 import Modal from './Modal.vue'
-import Thumbnail from './Thumbnail.vue'
-import Icon from './Icon.vue'
 import { invite, message, request, type Catalog, type Design } from './catalog'
 
 const route = useRoute()
 const data = shallowRef<Catalog>()
 const ready = shallowRef(false)
+const closingSessions = shallowRef(false)
 const error = shallowRef('')
 const folder = computed(() => data.value?.projects.find(p => p.id === selected.value?.projectId))
 const selected = shallowRef<Design>()
@@ -20,6 +21,10 @@ const desktopUrl = shallowRef('')
 const desktopError = shallowRef('')
 let revision = 0
 async function refresh() {
+  if (error.value) {
+    ready.value = false
+    error.value = ''
+  }
   const id = ++revision
   try {
     const catalog = await request<Catalog | { user: null }>()
@@ -41,7 +46,13 @@ onBeforeRouteUpdate(async to => {
 async function logout() {
   try {
     const { pending } = await request<{ pending: number }>({ action: 'logout' })
-    if (pending) window.alert(t('session.retry'))
+    if (pending) {
+      // Hide the signed-out catalog while the user reads the revocation notice.
+      selected.value = undefined
+      data.value = undefined
+      closingSessions.value = true
+      return
+    }
     location.reload()
   } catch (e) {
     error.value = message(e)
@@ -60,6 +71,10 @@ async function desktop(doc: Design) {
   }
 }
 
+function finishLogout() {
+  location.reload()
+}
+
 function closeDesktopDialog() {
   selected.value = undefined
   desktopUrl.value = ''
@@ -67,10 +82,15 @@ function closeDesktopDialog() {
 </script>
 
 <template>
-  <main v-if="error" class="login">
-    <div class="panel">
-      <h2>{{ error }}</h2>
-      <a class="btn" href="/">{{ t('nav.home') }}</a>
+  <Modal v-if="closingSessions" :title="t('auth.signOutAccount')" @close="finishLogout">
+    <p role="status">{{ t('session.retry') }}</p>
+    <button class="btn primary" @click="finishLogout">{{ t('common.close') }}</button>
+  </Modal>
+  <main v-else-if="error" class="login">
+    <div class="panel message">
+      <h2 role="alert">{{ error }}</h2>
+      <button class="btn primary" @click="refresh">{{ t('common.retry') }}</button>
+      <a v-if="route.fullPath !== '/'" class="btn secondary" href="/">{{ t('nav.home') }}</a>
     </div>
   </main>
   <main v-else-if="!ready" class="login">{{ t('common.loading') }}</main>
@@ -99,25 +119,20 @@ function closeDesktopDialog() {
     :title="desktopError ? t('viewer.desktopError') : t('viewer.launch')"
     @close="closeDesktopDialog"
   >
-    <div class="row">
-      <span class="cover mini"
-        ><Thumbnail :doc="selected"><Icon name="grid" /></Thumbnail
-      ></span>
-      <div class="min-w-0">
-        <strong>{{ selected.name }}</strong>
-        <p>{{ folder?.name }}</p>
-      </div>
-    </div>
+    <DesignSummary :doc="selected" :project="folder?.name" refresh />
     <p v-if="desktopError" role="alert">{{ desktopError }}</p>
     <p v-else>{{ t('viewer.confirm') }}</p>
-    <div class="row justify-end">
-      <a v-if="desktopUrl" :href="desktopUrl" class="link">{{ t('viewer.again') }}</a>
-      <button v-else-if="desktopError" class="link" @click="desktop(selected)">{{ t('common.retry') }}</button>
-      <RouterLink
-        class="btn primary"
-        :to="(designRole(selected, folder) === 'viewer' ? '/view/' : '/edit/') + selected.id"
-        >{{ t('viewer.web') }}</RouterLink
-      >
-    </div>
+    <ModalActions>
+      <template #secondary>
+        <a v-if="desktopUrl" :href="desktopUrl" class="btn secondary">{{ t('viewer.again') }}</a>
+        <button v-else-if="desktopError" class="btn secondary" @click="desktop(selected)">
+          {{ t('common.retry') }}
+        </button>
+      </template>
+      <RouterLink v-if="route.path !== viewPath(selected.id)" class="btn primary" :to="viewPath(selected.id)">{{
+        t('viewer.preview')
+      }}</RouterLink>
+      <button v-else class="btn primary" @click="closeDesktopDialog">{{ t('common.close') }}</button>
+    </ModalActions>
   </Modal>
 </template>

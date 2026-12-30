@@ -20,8 +20,12 @@ http://127.0.0.1:4180 {
   }
   handle_path /figcraft/* {
     root * /srv/figcraft
-    rewrite /embed /index.html
-    file_server
+    route {
+      respond / 404
+      respond /*.html 404
+      rewrite /embed /index.html
+      file_server
+    }
   }
   handle {
     root * /srv/catalog
@@ -40,8 +44,12 @@ http://localhost:4180 {
   }
   handle_path /figcraft/* {
     root * /srv/figcraft
-    rewrite /embed /preview.html
-    file_server
+    route {
+      respond / 404
+      respond /*.html 404
+      rewrite /embed /preview.html
+      file_server
+    }
   }
   handle {
     respond 404

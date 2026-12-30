@@ -98,11 +98,9 @@ test('acknowledge only confirmed revocations in bounded batches', async () => {
 
 test('desktop opens the deep link and browser URLs carry the ticket only in a fragment', () => {
   assert.equal(editorDestination('desktop', joinUrl), joinUrl)
-  for (const target of ['web', 'preview'] as const) {
-    const url = new URL(editorDestination(target, joinUrl), 'https://app.test')
-    assert.equal(url.pathname, target === 'web' ? '/figcraft/' : '/figcraft/embed')
-    assert.equal(url.search, '')
-    assert.equal(new URLSearchParams(url.hash.slice(1)).get('join'), joinUrl)
-  }
+  const url = new URL(editorDestination('preview', joinUrl), 'https://app.test')
+  assert.equal(url.pathname, '/figcraft/embed')
+  assert.equal(url.search, '')
+  assert.equal(new URLSearchParams(url.hash.slice(1)).get('join'), joinUrl)
   assert.throws(() => editorDestination('desktop', joinUrl.replace('figcraft:', 'https:')))
 })

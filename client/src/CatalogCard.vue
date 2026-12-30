@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { t, fileSize } from './i18n.ts'
-import { projectPath } from './paths'
+import { projectPath, viewPath } from './paths'
 import { computed } from 'vue'
 import { Menu, MenuContextTrigger } from '@ui-sdk/vue/menu'
 import type { Design, Project } from '@workspace/shared'
 import { ago, date, timeOf } from './catalog'
-import { cardHref, designRole } from './preferences'
+import { designRole } from './preferences'
 import Thumbnail from './Thumbnail.vue'
 import DocumentMenu from './DocumentMenu.vue'
 
@@ -20,7 +20,7 @@ const elapsed = computed(() => ago(timeOf(props.doc)))
         <article v-bind="trigger">
           <a
             class="cover"
-            :href="cardHref(doc, folder)"
+            :href="viewPath(doc.id)"
             :aria-label="t('catalog.open', { name: doc.name })"
             @click.exact.prevent="emit('open')"
           >
@@ -40,9 +40,13 @@ const elapsed = computed(() => ago(timeOf(props.doc)))
             </Thumbnail>
           </a>
           <div class="caption">
-            <h2 class="truncate" :title="doc.name">{{ doc.name }}</h2>
+            <h2 class="truncate" :title="doc.name">
+              <a :href="viewPath(doc.id)" tabindex="-1" @click.exact.prevent="emit('open')">{{ doc.name }}</a>
+            </h2>
             <div class="metadata">
-              <RouterLink class="project-name truncate" :to="projectPath(doc.projectId)">{{ folder.name }}</RouterLink>
+              <RouterLink class="project-name truncate" :title="folder.name" :to="projectPath(doc.projectId)">{{
+                folder.name
+              }}</RouterLink>
               <time
                 :datetime="timeOf(doc)"
                 :title="

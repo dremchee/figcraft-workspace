@@ -2,11 +2,11 @@
 import { t, locale, countLabel } from './i18n.ts'
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { managePath, membersPath, projectPath, teamPath } from './paths'
+import { managePath, membersPath, projectPath, teamPath, viewPath } from './paths'
 import WorkspaceHeader from './WorkspaceHeader.vue'
 import { isManager, managesTeam, type Catalog, type Design, type Editor } from '@workspace/shared'
-import { sorts, type Page, message, request, timeOf } from './catalog'
-import { cardHref, destination, layout } from './preferences'
+import { sorts, type Page, timeOf } from './catalog'
+import { destination, layout } from './preferences'
 import Icon from './Icon.vue'
 import CatalogCard from './CatalogCard.vue'
 import AdminView from './AdminView.vue'
@@ -48,8 +48,10 @@ const invalid = computed(
 )
 const projects = computed(() => props.data.projects.filter(p => p.teamId === team.value?.id))
 const byId = computed(() => new Map(projects.value.map(p => [p.id, p])))
-const managed = computed(() => project.value ?? projects.value[0])
-const writable = computed(() => projects.value.some(p => p.role === 'editor' || isManager(p.role)))
+const writableProjects = computed(() => projects.value.filter(p => p.role === 'editor' || isManager(p.role)))
+const writable = computed(() =>
+  project.value ? writableProjects.value.includes(project.value) : !!writableProjects.value.length,
+)
 const section =
   name === 'projects' || name === 'default-projects' || context?.section === 'projects'
     ? 'projects'
@@ -57,12 +59,23 @@ const section =
       ? 'all'
       : 'recent'
 const sort = shallowRef<keyof typeof sorts>('time')
-const inviting = shallowRef(false)
-type Dialog = 'renameTeam' | 'team' | 'project' | 'create' | 'import' | 'rename' | 'move' | 'share' | 'search' | 'open'
+const recentLimit = 18
+type Dialog =
+  | 'disconnect'
+  | 'renameTeam'
+  | 'team'
+  | 'project'
+  | 'create'
+  | 'import'
+  | 'rename'
+  | 'move'
+  | 'share'
+  | 'search'
+  | 'open'
 const mode = shallowRef<Dialog>()
 const selected = shallowRef<Design>()
 const notice = shallowRef('')
-const error = shallowRef('')
+let noticeTimer: ReturnType<typeof setTimeout>
 const list = computed(() => layout.value === 'list')
 const documents = computed(() =>
   props.data.documents.filter(d => byId.value.has(d.projectId)).sort((a, b) => timeOf(b).localeCompare(timeOf(a))),
@@ -70,7 +83,7 @@ const documents = computed(() =>
 const docs = computed(() => {
   const items = project.value
     ? documents.value.filter(d => d.projectId === project.value?.id)
-    : documents.value.slice(0, section === 'recent' ? 18 : undefined)
+    : documents.value.slice(0, section === 'recent' ? recentLimit : undefined)
   if (sort.value === 'name') items.sort((a, b) => a.name.localeCompare(b.name, locale.value, { numeric: true }))
   if (sort.value === 'added') items.sort((a, b) => b.importedAt.localeCompare(a.importedAt))
   return items
@@ -83,7 +96,7 @@ function navigate(next: Page) {
   if (next === 'manage') {
     if (team.value) router.push(managePath(team.value.id))
   } else if (next === 'access') {
-    if (managed.value) router.push(membersPath(managed.value.id))
+    if (project.value) router.push(membersPath(project.value.id))
   } else if (next === 'catalog') {
     router.push(project.value ? projectPath(project.value.id) : teamPath(team.value?.id, section))
   } else {
@@ -99,24 +112,20 @@ function openDesign(doc: Design, target: Editor | 'ask' = destination.value) {
   if (target === 'ask') return show('open', doc)
   mode.value = undefined
   if (target === 'desktop') emit('desktop', doc)
-  else router.push(cardHref(doc, byId.value.get(doc.projectId), target))
+  else router.push(viewPath(doc.id))
 }
-async function disconnect(fileId: string) {
-  error.value = notice.value = ''
-  try {
-    await request({ action: 'disconnect', fileId })
-    notice.value = t('session.requested')
-    emit('refresh')
-  } catch (e) {
-    error.value = message(e)
-  }
+function disconnected() {
+  clearTimeout(noticeTimer)
+  notice.value = t('session.requested')
+  noticeTimer = setTimeout(() => {
+    notice.value = ''
+  }, 3500)
 }
 function shortcut(e: KeyboardEvent) {
   if (
     (e.metaKey || e.ctrlKey) &&
     e.key.toLowerCase() === 'k' &&
     !mode.value &&
-    !inviting.value &&
     !document.querySelector('[role=dialog]') &&
     team.value
   ) {
@@ -133,15 +142,16 @@ onMounted(() => {
   window.addEventListener('pageshow', restore)
 })
 onUnmounted(() => {
+  clearTimeout(noticeTimer)
   window.removeEventListener('keydown', shortcut)
   window.removeEventListener('pageshow', restore)
 })
 </script>
 <template>
   <main v-if="invalid" class="login">
-    <div class="panel">
+    <div class="panel message">
       <h2>{{ t('errors.missing') }}</h2>
-      <RouterLink class="btn" to="/">{{ t('nav.home') }}</RouterLink>
+      <RouterLink class="btn primary" to="/">{{ t('nav.home') }}</RouterLink>
     </div>
   </main>
   <div v-else class="shell">
@@ -158,13 +168,12 @@ onUnmounted(() => {
       @navigate="navigate"
       @refresh="emit('refresh')"
       @sort="sort = $event"
-      @invite="inviting = true"
       @show="show"
       @logout="emit('logout')"
     />
-    <div v-if="team?.pending" class="pending">
+    <div v-if="team?.pending" class="row pending">
       {{ t('session.pending', { n: team.pending.toLocaleString(locale) }) }}
-      <button class="link" @click="emit('refresh')">{{ t('common.refresh') }}</button>
+      <button class="btn secondary" @click="emit('refresh')">{{ t('common.refresh') }}</button>
     </div>
     <main v-if="page !== 'catalog'" class="access-panel">
       <AdminView v-if="page === 'admin'" :data="data" />
@@ -173,18 +182,14 @@ onUnmounted(() => {
         :team="team"
         :data="data"
         :projects="projects"
-        @rename="show('renameTeam')"
-        @create="show('project')"
         @refresh="emit('refresh')"
       />
       <ProjectAccess
-        v-else-if="page === 'access' && managesTeam(team) && managed"
-        :key="managed.id"
+        v-else-if="page === 'access' && managesTeam(team) && project"
+        :key="project.id"
         :data="data"
         :projects="projects"
-        :project="managed"
-        :inviting="inviting"
-        @close="inviting = false"
+        :project="project"
         @project="router.push(membersPath($event))"
         @refresh="emit('refresh')"
       />
@@ -192,7 +197,6 @@ onUnmounted(() => {
         v-else
         :data="data"
         :team="team"
-        :has-projects="!!managed"
         :profile="page === 'profile'"
         @profile="navigate('profile')"
         @access="navigate('manage')"
@@ -206,8 +210,7 @@ onUnmounted(() => {
       <p v-else>{{ t('catalog.requestAccess') }}</p>
     </main>
     <main v-else>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <p v-else-if="notice" role="status">{{ notice }}</p>
+      <div v-if="notice" class="toast" role="status">{{ notice }}</div>
       <div v-if="section === 'projects'" class="access-panel">
         <WorkspaceRow
           v-for="p in projects"
@@ -226,10 +229,16 @@ onUnmounted(() => {
           <template v-if="writable">
             <p>{{ t('catalog.hint') }}</p>
             <button class="btn primary" @click="show('create')">{{ t('design.create') }}</button>
-            <button class="link" @click="show('import')">{{ t('import.file') }}</button>
+            <button class="btn secondary" @click="show('import')">{{ t('import.file') }}</button>
           </template>
+          <RouterLink
+            v-else-if="project && projects.length > 1"
+            class="btn secondary"
+            :to="teamPath(team?.id, 'projects')"
+            >{{ t('nav.projects') }}</RouterLink
+          >
         </div>
-        <div class="cards" :class="{ list }">
+        <div class="cards" :class="{ list, 'multi-project': !project }">
           <div v-if="list && docs.length" class="table-head">
             <span>{{ t('common.name') }}</span><span>{{ t('project.label') }}</span
             ><span>{{ t('catalog.lastOpened') }}</span
@@ -241,12 +250,17 @@ onUnmounted(() => {
             :doc="doc"
             :folder="byId.get(doc.projectId)!"
             :list="list"
-            :movable="projects.length > 1"
+            :movable="writableProjects.some(p => p.id !== doc.projectId)"
             @open="openDesign(doc)"
             @desktop="emit('desktop', doc)"
             @dialog="show($event, doc)"
-            @disconnect="disconnect(doc.id)"
+            @disconnect="show('disconnect', doc)"
           />
+        </div>
+        <div v-if="!project && section === 'recent' && documents.length > recentLimit" class="more-designs">
+          <RouterLink class="btn secondary" :to="teamPath(team?.id, 'all')"
+            >{{ t('nav.all') }} · {{ documents.length.toLocaleString(locale) }} <Icon name="next"
+          /></RouterLink>
         </div>
       </template>
     </main>
@@ -278,6 +292,7 @@ onUnmounted(() => {
     :mode="mode"
     :team-id="team?.id"
     :team-name="team?.name"
+    @disconnected="disconnected"
     :project-id="project?.id"
     :projects="projects"
     :doc="selected"

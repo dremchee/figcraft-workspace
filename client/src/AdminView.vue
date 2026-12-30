@@ -5,7 +5,7 @@ import { t, countLabel } from './i18n'
 import { managePath } from './paths'
 import { message, request } from './catalog'
 import WorkspaceRow from './WorkspaceRow.vue'
-import Modal from './Modal.vue'
+import PersonDialog from './PersonDialog.vue'
 import Icon from './Icon.vue'
 
 const props = defineProps<{ data: Catalog }>()
@@ -61,6 +61,7 @@ async function confirm() {
 }
 
 function selectDirectory(showUsers: boolean) {
+  if (users.value === showUsers) return
   users.value = showUsers
   query.value = ''
 }
@@ -78,7 +79,7 @@ function setTarget(person?: DirectoryUser) {
           {{ t('nav.teams') }} <span>{{ groups.length }}</span>
         </button>
         <button :aria-pressed="users" @click="selectDirectory(true)">
-          {{ t('admin.users') }} <span>{{ people.length }}</span>
+          {{ t('admin.users') }} <span v-if="people.length || (!busy && !error)">{{ people.length }}</span>
         </button>
       </div>
       <label class="filter">
@@ -86,9 +87,10 @@ function setTarget(person?: DirectoryUser) {
         <input v-model="query" type="search" :placeholder="t('search.open')" :aria-label="t('search.open')" />
       </label>
     </div>
-    <p v-if="error && !target" role="alert">
-      {{ error }} <button class="link" @click="load">{{ t('common.retry') }}</button>
+    <p v-if="error && !target" class="row pending" role="alert">
+      {{ error }} <button class="btn secondary" @click="load">{{ t('common.retry') }}</button>
     </p>
+    <p v-if="users && busy && !people.length" role="status" class="no-results">{{ t('common.loading') }}</p>
     <template v-if="users">
       <WorkspaceRow
         v-for="person in accounts"
@@ -97,7 +99,11 @@ function setTarget(person?: DirectoryUser) {
         :name="person.name"
         :detail="person.email"
       >
-        <p v-if="person.workspaceAdmin">{{ t('admin.role') }}</p>
+        <template #meta>
+          <p v-if="person.workspaceAdmin" class="mobile-only">{{ t('admin.role') }}</p>
+          <p v-if="person.suspended" class="danger">{{ t('admin.suspended') }}</p>
+        </template>
+        <p v-if="person.workspaceAdmin" class="desktop-only">{{ t('admin.role') }}</p>
         <button
           v-else
           class="btn secondary compact-action"
@@ -124,22 +130,18 @@ function setTarget(person?: DirectoryUser) {
       </WorkspaceRow>
     </template>
     <p v-if="!busy && !error && !(users ? accounts : teams).length" class="no-results">{{ t('admin.empty') }}</p>
-    <Modal
+    <PersonDialog
       v-if="target"
+      :person="target"
       :title="t(target.suspended ? 'admin.restore' : 'admin.block')"
+      :destructive="!target.suspended"
       :busy="busy"
+      :error="error"
       @close="setTarget()"
+      @confirm="confirm"
     >
-      <strong>{{ target.name }} · {{ target.email }}</strong>
       <p v-if="!target.suspended">{{ t('admin.warning') }}</p>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <div class="row justify-end">
-        <button class="btn secondary" :disabled="busy" @click="setTarget()">{{ t('common.cancel') }}</button>
-        <button class="btn" :class="target.suspended ? 'primary' : 'destructive'" :disabled="busy" @click="confirm">
-          {{ t(target.suspended ? 'admin.restore' : 'admin.block') }}
-        </button>
-      </div>
-    </Modal>
+    </PersonDialog>
   </div>
 </template>
 
