@@ -1,0 +1,11 @@
+{
+  "origin": "http://127.0.0.1:4180",
+  "ownerEmail": "owner@workspace.local",
+  "logLevel": 3,
+  "postgres": {
+    "host": "db",
+    "port": 5432,
+    "user": "workspace",
+    "database": "workspace"
+  }
+}

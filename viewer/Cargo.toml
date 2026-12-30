@@ -1,0 +1,43 @@
+[package]
+name = "workspace-viewer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+figcraft-engine = { path = "../.local/viewer/figcraft-0.21.0/crates/engine" }
+figcraft-render = { path = "../.local/viewer/figcraft-0.21.0/crates/render" }
+figcraft-collab-net = { path = "../.local/viewer/figcraft-0.21.0/crates/collab-net" }
+figcraft-doc = { path = "../.local/viewer/figcraft-0.21.0/crates/doc" }
+web-sys = { version = "0.3", features = ["WorkerGlobalScope", "WorkerLocation"] }
+wasm-bindgen = "=0.2.129"
+serde_json = "1"
+
+[profile.release]
+opt-level = 2
+debug = false
+panic = "abort"
+strip = "debuginfo"
+
+# Same PDF backend revision as the upstream workspace.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "6086036ba1adcaca4dc460da2810a870b02a837a" }
+
+[features]
+thumbnails = ["dep:figcraft-collab", "dep:crc32fast", "dep:serde"]
+
+[dependencies.figcraft-collab]
+path = "../.local/viewer/figcraft-0.21.0/crates/collab"
+optional = true
+
+[dependencies.crc32fast]
+version = "1"
+optional = true
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+optional = true

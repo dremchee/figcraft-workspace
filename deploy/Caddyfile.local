@@ -1,0 +1,49 @@
+{
+  admin off
+  auto_https off
+}
+http://127.0.0.1:4180 {
+  header Referrer-Policy no-referrer
+  header X-Content-Type-Options nosniff
+  header X-Frame-Options SAMEORIGIN
+
+  handle /api/* {
+    request_body {
+      max_size 51MiB
+    }
+    reverse_proxy 127.0.0.1:3000
+  }
+  handle /ws/* {
+    reverse_proxy 127.0.0.1:47900 {
+      header_up -Cookie
+    }
+  }
+  handle_path /figcraft/* {
+    root * /srv/figcraft
+    rewrite /embed /index.html
+    file_server
+  }
+  handle {
+    root * /srv/catalog
+    try_files {path} /index.html
+    file_server
+  }
+}
+
+# A separate site lets browsers isolate FigCraft's synchronous WASM work.
+http://localhost:4180 {
+  header Referrer-Policy no-referrer
+  header Content-Security-Policy "frame-ancestors http://127.0.0.1:4180"
+  handle /preview-bridge.js {
+    root * /srv/catalog
+    file_server
+  }
+  handle_path /figcraft/* {
+    root * /srv/figcraft
+    rewrite /embed /preview.html
+    file_server
+  }
+  handle {
+    respond 404
+  }
+}

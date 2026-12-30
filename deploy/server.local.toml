@@ -1,0 +1,7 @@
+listen = "127.0.0.1:47900"
+data = "/state/figcraft"
+public_url = "ws://127.0.0.1:4180/ws/"
+web_url = "http://127.0.0.1:4180/figcraft/"
+open_publish = false
+team_publish = false
+max_file_mb = 256
