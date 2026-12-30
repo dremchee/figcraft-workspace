@@ -56,13 +56,18 @@ async function copy() {
   try { await navigator.clipboard.writeText(url.value); copied.value = true }
   catch { error.value = t('errors.copy') }
 }
+
+function resetFeedback() {
+  copied.value = false
+  error.value = ''
+}
 </script>
 <template>
   <Modal :title="t('share.title')" :busy="busy" @close="emit('close')">
     <h3 class="truncate">{{ doc.name }}</h3>
     <FileAccess v-if="canShare && data.fileGrants" :doc="doc" :data="data" @refresh="emit('refresh')"/>
     <WorkspaceSelect v-model="audience"  :label="t('share.audience')" :items="audiences" :disabled="busy"
-      @update:model-value="copied = false; error = ''"/>
+      @update:model-value="resetFeedback"/>
     <p v-if="audience === 'members'">{{ t('share.memberHint') }}</p>
     <template v-else>
       <p>{{ t('share.guestHint') }}</p>

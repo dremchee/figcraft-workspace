@@ -53,6 +53,11 @@ async function desktop(doc: Design) {
     location.assign(desktopUrl.value)
   } catch (e) { if (selected.value === doc) desktopError.value = message(e) }
 }
+
+function closeDesktopDialog() {
+  selected.value = undefined
+  desktopUrl.value = ''
+}
 </script>
 
 <template>
@@ -66,7 +71,7 @@ async function desktop(doc: Design) {
     <component v-else-if="route.name === 'viewer'" :is="Component" :key="route.fullPath"/>
     <component v-else :is="Component" :key="route.fullPath" :data="data" @logout="logout" @refresh="refresh" @desktop="desktop"/>
   </RouterView>
-  <Modal v-if="selected" :title="desktopError ? t('viewer.desktopError') : t('viewer.launch')" @close="selected = undefined; desktopUrl = ''">
+  <Modal v-if="selected" :title="desktopError ? t('viewer.desktopError') : t('viewer.launch')" @close="closeDesktopDialog">
     <div class="row">
       <span class="cover mini"><Thumbnail :doc="selected"><Icon name="grid"/></Thumbnail></span>
       <div class="min-w-0"><strong>{{ selected.name }}</strong><p>{{ folder?.name }}</p></div>

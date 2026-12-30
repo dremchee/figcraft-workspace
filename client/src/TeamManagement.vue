@@ -34,6 +34,11 @@ async function save() {
   } catch (e) { error.value = message(e) }
   finally { busy.value = false }
 }
+
+function cancelAction() {
+  pending.value = undefined
+  error.value = ''
+}
 </script>
 
 <template>
@@ -70,13 +75,13 @@ async function save() {
   </div>
   <ProjectAccess v-if="inviting" :project="inviting" :data="data" :projects="projects" inviting invite-only
     @close="inviting = undefined" @refresh="emit('refresh')"/>
-  <Modal v-if="pending" :title="t(labels[pending.action])" :busy="busy" @close="pending = undefined; error = ''">
+  <Modal v-if="pending" :title="t(labels[pending.action])" :busy="busy" @close="cancelAction">
     <strong>{{ pending.member.name }} · {{ pending.member.email }}</strong>
     <p v-if="pending.action === 'remove'">{{ t('access.warning', { name:pending.member.name }) }}</p>
     <p v-else>{{ t(pending.action === 'transfer' ? 'team.transferHint' : pending.action === 'promote' ? 'team.adminHint' : 'team.demoteHint') }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="row justify-end">
-      <button class="btn secondary" :disabled="busy" @click="pending = undefined; error = ''">{{ t('common.cancel') }}</button>
+      <button class="btn secondary" :disabled="busy" @click="cancelAction">{{ t('common.cancel') }}</button>
       <button class="btn" :class="pending.action === 'remove' ? 'destructive' : 'primary'" :disabled="busy" @click="save">{{ t(labels[pending.action]) }}</button>
     </div>
   </Modal>

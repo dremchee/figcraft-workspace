@@ -41,6 +41,16 @@ async function confirm() {
   } catch (e) { error.value = message(e) }
   finally { busy.value = false }
 }
+
+function selectDirectory(showUsers: boolean) {
+  users.value = showUsers
+  query.value = ''
+}
+
+function setTarget(person?: DirectoryUser) {
+  target.value = person
+  error.value = ''
+}
 </script>
 <template>
   <main v-if="!data.user.workspaceAdmin" class="login">
@@ -53,8 +63,8 @@ async function confirm() {
     </header>
     <div class="tools">
       <div class="segments">
-        <button :aria-pressed="!users" @click="users = false; query = ''">{{ t('nav.teams') }} · {{ groups.length }}</button>
-        <button :aria-pressed="users" @click="users = true; query = ''">{{ t('admin.users') }} · {{ people.length }}</button>
+        <button :aria-pressed="!users" @click="selectDirectory(false)">{{ t('nav.teams') }} · {{ groups.length }}</button>
+        <button :aria-pressed="users" @click="selectDirectory(true)">{{ t('admin.users') }} · {{ people.length }}</button>
       </div>
       <input v-model="query" type="search" :placeholder="t('search.open')" :aria-label="t('search.open')">
     </div>
@@ -66,7 +76,7 @@ async function confirm() {
           <strong>{{ person.name }}</strong><p class="truncate" :title="person.email">{{ person.email }}</p>
         </div>
         <p v-if="person.workspaceAdmin">{{ t('admin.role') }}</p>
-        <button v-else class="btn" :disabled="busy" @click="target = person; error = ''">
+        <button v-else class="btn" :disabled="busy" @click="setTarget(person)">
           {{ t(person.suspended ? 'admin.restore' : 'admin.block') }}
         </button>
       </div>
@@ -79,12 +89,12 @@ async function confirm() {
       </RouterLink>
     </template>
     <p v-if="!busy && !error && !(users ? accounts : teams).length" class="no-results">{{ t('admin.empty') }}</p>
-    <Modal v-if="target" :title="t(target.suspended ? 'admin.restore' : 'admin.block')" :busy="busy" @close="target = undefined; error = ''">
+    <Modal v-if="target" :title="t(target.suspended ? 'admin.restore' : 'admin.block')" :busy="busy" @close="setTarget()">
       <strong>{{ target.name }} · {{ target.email }}</strong>
       <p v-if="!target.suspended">{{ t('admin.warning') }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="row justify-end">
-        <button class="btn secondary" :disabled="busy" @click="target = undefined; error = ''">{{ t('common.cancel') }}</button>
+        <button class="btn secondary" :disabled="busy" @click="setTarget()">{{ t('common.cancel') }}</button>
         <button class="btn" :class="target.suspended ? 'primary' : 'destructive'" :disabled="busy" @click="confirm">{{ t(target.suspended ? 'admin.restore' : 'admin.block') }}</button>
       </div>
     </Modal>

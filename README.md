@@ -1,5 +1,7 @@
 # FigCraft Workspace
 
+[![CI](https://github.com/dremchee/figcraft-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/dremchee/figcraft-workspace/actions/workflows/ci.yml)
+
 A self-hosted team catalog for FigCraft. Sign in on the web, organize designs into projects, share read-only links and collaborate in FigCraft Web or Desktop. The client uses Vue, UI SDK and UnoCSS. The Nitro API uses Better Auth, Drizzle and PostgreSQL. FigCraft Server stores the documents.
 
 [Run locally](#run-locally) · [Roadmap](PLAN.md) · [Architecture](docs/architecture.md) · [Verification](docs/verification.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -167,9 +169,15 @@ After signing in, use the [local viewer](http://127.0.0.1:4180/viewer) to open a
 
 ## Verification
 
+Run `pnpm check:fast` before pushing. [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and pushes to `main`, then bundles the Vue client, API and management CLI. You can also start CI from the Actions tab. CI skips the Rust build and Docker integration tests. Run `pnpm check` locally to include the WebAssembly viewer.
+
+ESLint checks Vue templates, TypeScript and JavaScript. Prettier handles those files plus CSS, HTML, Markdown, JSON and YAML. Both respect `.gitignore`. Prettier also skips the pnpm lockfile and generated Drizzle migrations. Run `pnpm lint:fix` before `pnpm format` when applying automatic fixes.
+
 | Command | Coverage |
 | --- | --- |
-| `pnpm check:fast` | Type checks, unit tests and Workspace configuration validation |
+| `pnpm lint` / `pnpm lint:fix` | Check code or apply ESLint fixes |
+| `pnpm format:check` / `pnpm format` | Check formatting or rewrite files with Prettier |
+| `pnpm check:fast` | Lint, formatting, type checks, unit tests and Workspace configuration validation |
 | `pnpm check` | Fast checks plus client, WebAssembly viewer, API and management builds |
 | `pnpm test` | Offline unit tests |
 | `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" pnpm test:cli` | Official CLI in Docker with temporary data and networking disabled |

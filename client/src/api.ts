@@ -42,6 +42,7 @@ async function execute<T>(send: typeof api, data?: Command | FormData): Promise<
     const code: unknown = error.data?.code
     if (isErrorKey(code)) throw new ApiError(code)
     const detail = error.data?.error
+    // eslint-disable-next-line preserve-caught-error -- FetchError can retain credentials and invite tokens.
     if (typeof detail === 'string' && detail) throw Error(detail)
     throw new ApiError('errors.action')
   }

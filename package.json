@@ -11,10 +11,14 @@
     "test:admin": "bash scripts/test-stack.sh admin",
     "dev": "pnpm --parallel --filter @workspace/client --filter @workspace/server run dev",
     "build": "pnpm -r run build",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "pnpm lint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "pnpm -r run typecheck && tsc -p tests/tsconfig.json",
     "test": "node --test tests/unit/*.test.ts",
     "test:cli": "bash tests/integration/run-cli.sh",
-    "check:fast": "pnpm typecheck && pnpm test && pnpm workspace config check",
+    "check:fast": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm workspace config check",
     "check": "pnpm check:fast && pnpm build",
     "thumbnails:build": "bash scripts/build-viewer.sh thumbnails",
     "viewer:build": "bash scripts/build-viewer.sh && pnpm --filter @workspace/client build",
@@ -24,9 +28,16 @@
     "test:teams": "bash scripts/test-stack.sh"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.14.0",
     "fflate": "0.8.4",
+    "globals": "17.15.1",
     "playwright": "1.65.1",
-    "typescript": "6.0.3"
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vue-eslint-parser": "10.5.1"
   }
 }

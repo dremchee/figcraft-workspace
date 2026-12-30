@@ -15,7 +15,8 @@ const elapsed = computed(() => ago(timeOf(props.doc)))
 </script>
 <template>
   <Menu presentation="auto">
-    <MenuContextTrigger #render="{ props: trigger, state }">
+    <MenuContextTrigger>
+      <template #render="{ props: trigger, state }">
       <article v-bind="trigger">
         <a class="cover" :href="cardHref(doc, folder)" :aria-label="t('catalog.open', { name: doc.name })" @click.exact.prevent="emit('open')">
           <Thumbnail :doc="doc">
@@ -40,6 +41,7 @@ const elapsed = computed(() => ago(timeOf(props.doc)))
             @desktop="emit('desktop')" @dialog="emit('dialog', $event)" @disconnect="emit('disconnect')"/>
         </div>
       </article>
+      </template>
     </MenuContextTrigger>
   </Menu>
 </template>
