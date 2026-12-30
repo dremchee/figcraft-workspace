@@ -268,7 +268,7 @@ export default {
   'errors.member': 'Ya pertenece al proyecto. Cambia su rol.',
   'errors.command': 'Comando desconocido',
   'errors.service': 'Error de solicitud. Comprueba la conexión e inténtalo de nuevo.',
-  'errors.setup': 'Ejecuta pnpm local:up',
+  'errors.setup': 'Ejecuta bun run local:up',
   'count.design.one': '{n} diseño',
   'count.design.few': '{n} diseños',
   'count.design.other': '{n} diseños',

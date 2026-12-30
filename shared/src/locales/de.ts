@@ -266,7 +266,7 @@ export default {
   'errors.member': 'Bereits Projektmitglied. Ändere die Rolle.',
   'errors.command': 'Unbekannter Befehl',
   'errors.service': 'Anfrage fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.',
-  'errors.setup': 'Führe pnpm local:up aus',
+  'errors.setup': 'Führe bun run local:up aus',
   'count.design.one': '{n} Design',
   'count.design.few': '{n} Designs',
   'count.design.other': '{n} Designs',

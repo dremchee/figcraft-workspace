@@ -266,7 +266,7 @@ export default {
   'errors.member': 'Já faz parte do projeto. Altere a função.',
   'errors.command': 'Comando desconhecido',
   'errors.service': 'Falha na solicitação. Verifique a conexão e tente novamente.',
-  'errors.setup': 'Execute pnpm local:up',
+  'errors.setup': 'Execute bun run local:up',
   'count.design.one': '{n} design',
   'count.design.few': '{n} designs',
   'count.design.other': '{n} designs',

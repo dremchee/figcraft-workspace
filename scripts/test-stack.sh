@@ -16,11 +16,11 @@ cleanup() {
 trap cleanup EXIT
 compose up -d --wait --wait-timeout 60 || { compose logs --tail 8 api; exit 1; }
 if [[ "${1:-}" = admin ]]; then
-  WORKSPACE_COMPOSE_FILE="$dir/compose.yaml" node tests/integration/admin.mjs
+  WORKSPACE_COMPOSE_FILE="$dir/compose.yaml" bun tests/integration/admin.mjs
 elif [[ "${1:-}" = desktop ]]; then
-  node tests/integration/workspace.mjs
+  bun tests/integration/workspace.mjs
 else
-  node tests/integration/teams.mjs
-  if [[ -n "${FIGCRAFT_CLI:-}" ]]; then node tests/integration/thumbnail-refresh.mjs; fi
-  if [[ "${1:-}" != api ]]; then node tests/integration/team-ui.mjs; fi
+  bun tests/integration/teams.mjs
+  if [[ -n "${FIGCRAFT_CLI:-}" ]]; then bun tests/integration/thumbnail-refresh.mjs; fi
+  if [[ "${1:-}" != api ]]; then bun tests/integration/team-ui.mjs; fi
 fi

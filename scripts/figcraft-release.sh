@@ -5,7 +5,7 @@ mkdir -p .local/release
 cd .local/release
 version=0.21.0
 base="https://github.com/storytold/figcraft/releases/download/v$version"
-case "$(docker info --format '{{.Architecture}}')" in
+case "${TARGETARCH:-$(docker info --format '{{.Architecture}}')}" in
   aarch64|arm64) arch=aarch64; digest=92f32026f94d6c948eb83111d92d155d9d32d796568e4d35f532b482485002bb ;;
   x86_64|amd64) arch=x86_64; digest=d230a13172be97f50bbc8f9324f81b5a0162c6ad52b9f18d35be052a0eb61469 ;;
   *) echo "Unsupported Docker architecture" >&2; exit 1 ;;

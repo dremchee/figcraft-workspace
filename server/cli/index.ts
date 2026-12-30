@@ -37,7 +37,7 @@ function command<const T extends ArgsDef>(
 }
 
 const cli = defineCommand({
-  meta: { name: 'pnpm workspace', description: 'Управление FigCraft Workspace' },
+  meta: { name: 'bun run workspace', description: 'Управление FigCraft Workspace' },
   subCommands: {
     init: command('init', 'Подготовить локальный стенд или повторно проверить инициализацию', {}, () => {
       const services = runningServices()
@@ -49,7 +49,7 @@ const cli = defineCommand({
     status: command('status', 'Показать состояние контейнеров и порты', {}, () => compose(['ps', '--all'])),
     start: command('start', 'Запустить остановленный стенд без пересборки', {}, () => {
       if (!compose(['ps', '--all', '-q', 'api'], { quiet: true }))
-        throw new AdminError('Сначала выполните pnpm workspace init')
+        throw new AdminError('Сначала выполните bun run workspace init')
       compose(['start', '--wait'])
     }),
     stop: command('stop', 'Остановить стенд с сохранением данных', {}, () => compose(['stop'])),
@@ -141,6 +141,6 @@ await runMain(cli, {
   rawArgs: process.argv.length > 2 ? process.argv.slice(2) : ['--help'],
   showUsage(cmd, parent) {
     if (!parent || parent === cli) return showUsage(cmd, parent)
-    return showUsage(cmd, { meta: { name: 'pnpm workspace ' + process.argv[2] } })
+    return showUsage(cmd, { meta: { name: 'bun run workspace ' + process.argv[2] } })
   },
 })

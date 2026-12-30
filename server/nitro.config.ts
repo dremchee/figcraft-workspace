@@ -2,7 +2,7 @@ import { defineConfig } from 'nitro'
 
 export default defineConfig({
   serverDir: './',
-  preset: 'node-server',
+  preset: 'bun',
   builder: 'rolldown',
   // The runtime reads local JSON only. c12's remote and JS loaders stay unused.
   rolldownConfig: { external: ['giget', 'jiti'] },

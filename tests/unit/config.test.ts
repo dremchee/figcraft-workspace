@@ -2,17 +2,17 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { type TestContext } from 'node:test'
+import { test, onTestFinished } from 'bun:test'
 import { loadWorkspaceConfig, secret } from '../../server/src/config.ts'
 
-async function fixture(t: TestContext) {
+async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'workspace-config-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
+  onTestFinished(() => rm(dir, { recursive: true, force: true }))
   return join(dir, 'workspace.config.json')
 }
 
-test('environment overrides individual JSON settings and preserves nested defaults', async t => {
-  const file = await fixture(t)
+test('environment overrides individual JSON settings and preserves nested defaults', async () => {
+  const file = await fixture()
   await writeFile(
     file,
     JSON.stringify({
@@ -53,7 +53,7 @@ test('environment-only startup keeps secrets out of the settings', async () => {
   assert.ok(!JSON.stringify(config).includes('private'))
 })
 
-test('reject invalid origins, invalid environment values and malformed configuration without leaking input', async t => {
+test('reject invalid origins, invalid environment values and malformed configuration without leaking input', async () => {
   for (const value of [
     'http://example.org',
     'https://name:secret@example.org',
@@ -66,7 +66,7 @@ test('reject invalid origins, invalid environment values and malformed configura
   }
   await assert.rejects(loadWorkspaceConfig({ CONSOLA_LEVEL: 'verbose' }), /logLevel/)
   await assert.rejects(loadWorkspaceConfig({ PGPORT: '65536' }), /postgres.port/)
-  const file = await fixture(t)
+  const file = await fixture()
   const load = () => loadWorkspaceConfig({ WORKSPACE_CONFIG: file })
   await assert.rejects(load(), /Cannot read/)
   await assert.rejects(loadWorkspaceConfig({ WORKSPACE_CONFIG: file + '.js' }), /JSON file/)
@@ -84,8 +84,8 @@ test('reject invalid origins, invalid environment values and malformed configura
   }
 })
 
-test('secret files take precedence and fail closed when empty or missing', async t => {
-  const file = await fixture(t)
+test('secret files take precedence and fail closed when empty or missing', async () => {
+  const file = await fixture()
   const env = { PGPASSWORD: 'fallback', PGPASSWORD_FILE: file }
   assert.equal(secret('PGPASSWORD', { PGPASSWORD: 'fallback' }), 'fallback')
   assert.throws(() => secret('PGPASSWORD', env), /Cannot read PGPASSWORD_FILE/)

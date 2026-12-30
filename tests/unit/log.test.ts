@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'bun:test'
 import { failureReason, log, loggedRequest } from '../../server/src/log.ts'
 
 test('only known operational error codes can reach logs', () => {

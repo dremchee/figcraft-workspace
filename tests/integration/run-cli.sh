@@ -16,4 +16,4 @@ exec docker run --rm --network none --read-only --cap-drop=ALL --user "$(id -u):
   -v "$LINUX_BIN:/opt/server:ro" -v "$TMPDIR:$TMPDIR" debian:12.13-slim /opt/server "$@"
 SCRIPT
 chmod +x "$scratch/cli"
-FIGCRAFT_SERVER_BIN="$scratch/cli" node --test tests/integration/cli.test.ts
+FIGCRAFT_SERVER_BIN="$scratch/cli" bun test --timeout 120000 ./tests/integration/cli.test.ts

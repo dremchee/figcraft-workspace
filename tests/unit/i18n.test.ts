@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test, onTestFinished } from 'bun:test'
 import { en, languages, matchLanguage, isErrorKey } from '../../shared/src/i18n.ts'
 import { countLabel, language, locale, t } from '../../client/src/i18n.ts'
 
@@ -35,8 +35,8 @@ async function switchTo(code: typeof locale.value) {
   assert.equal(locale.value, code)
 }
 
-test('interpolation leaves user content intact and plural forms follow the active language', async ctx => {
-  ctx.after(() => {
+test('interpolation leaves user content intact and plural forms follow the active language', async () => {
+  onTestFinished(() => {
     language.value = 'auto'
   })
   await switchTo('ru')

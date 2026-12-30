@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'bun:test'
 import { canEditFiles, canMoveFile, editorAccess, fileAccess, projectAccess } from '../../server/src/projects/access.ts'
 import { command } from '../../shared/src/index.ts'
 

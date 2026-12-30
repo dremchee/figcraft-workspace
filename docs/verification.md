@@ -6,7 +6,7 @@ These checks used FigCraft Server, Web and Desktop 0.21.0, Google Chrome and Doc
 
 An editor created a design in the catalog. The Desktop action returned a link containing the document ID. A separate check in a regular Chrome window on macOS showed the system prompt to open FigCraft. Pressing Escape left the catalog available.
 
-For reproducible testing, `pnpm test:workspace` passes the same UI link to `collab.join` in a separate real FigCraft Desktop process. It creates a temporary profile, opens the document in FigCraft Web and checks for a second client. Accepting the system prompt in the user’s primary profile remains untested. Normal launches use the `figcraft://` handler.
+For reproducible testing, `bun run test:workspace` passes the same UI link to `collab.join` in a separate real FigCraft Desktop process. It creates a temporary profile, opens the document in FigCraft Web and checks for a second client. Accepting the system prompt in the user’s primary profile remains untested. Normal launches use the `figcraft://` handler.
 
 - A shape added in Web appeared on the Mac. A second shape was added on the Mac after the tab closed. Both appeared after reopening Web, were visible in preview and survived a server restart.
 - A commenter could add a comment. Drawing a shape failed. A viewer received `view` and a create request returned 403. An editor opening a preview also received `view`.
@@ -31,7 +31,7 @@ Live preview loads document state from the server. Import extracts `thumbnail.pn
 FIGCRAFT_CLI=/Applications/FigCraft.app/Contents/MacOS/figcraft-cli bash scripts/test-stack.sh api
 ```
 
-An isolated headless session modifies the document, compares PNGs during the session and after closing it, checks duplicate requests and verifies that the last thumbnail survives temporary snapshot unavailability. `pnpm test:teams` also checks reload and browser Back navigation.
+An isolated headless session modifies the document, compares PNGs during the session and after closing it, checks duplicate requests and verifies that the last thumbnail survives temporary snapshot unavailability. `bun run test:teams` also checks reload and browser Back navigation.
 
 After building, `bash scripts/test-stack.sh api` verifies import, PostgreSQL path storage, serving thumbnails from disk, access revocation and migration reruns in an isolated stack without a browser.
 
@@ -120,7 +120,7 @@ In Chrome with the single-page server copy, controls became available in 3453 ms
 After [building the module](../viewer/README.md), run from the project root. Set `DOCUMENT_ID`, `FILE_PATH` and `PAGE_NAME` to a local document ID, archive path and exact page name in the archive.
 
 ```sh
-TEST_DOCUMENT="$DOCUMENT_ID" node tests/integration/preview.mjs
-VIEWER=web TEST_DOCUMENT="$DOCUMENT_ID" node tests/integration/preview.mjs
-VIEWER_FILE="$FILE_PATH" VIEWER_PAGE="$PAGE_NAME" node tests/integration/preview.mjs
+TEST_DOCUMENT="$DOCUMENT_ID" bun tests/integration/preview.mjs
+VIEWER=web TEST_DOCUMENT="$DOCUMENT_ID" bun tests/integration/preview.mjs
+VIEWER_FILE="$FILE_PATH" VIEWER_PAGE="$PAGE_NAME" bun tests/integration/preview.mjs
 ```

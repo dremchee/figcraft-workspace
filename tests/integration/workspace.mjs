@@ -11,7 +11,7 @@ const admin = {
   email: process.env.OWNER_EMAIL || 'owner@workspace.local',
   password: readFileSync((qa || '.local') + '/private/owner.password', 'utf8').trim(),
 }
-if (!qa && !process.env.TEST_DOCUMENT) throw Error('Use pnpm test:workspace or set TEST_DOCUMENT')
+if (!qa && !process.env.TEST_DOCUMENT) throw Error('Use bun run test:workspace or set TEST_DOCUMENT')
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const child = spawn('python3', ['-B', 'tests/desktop-auth/figcraft_profile.py'], { stdio: ['pipe', 'pipe', 'inherit'] })
 const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()

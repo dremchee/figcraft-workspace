@@ -47,9 +47,9 @@ Recipients can open a live, pannable and zoomable design in a browser. Cross-dev
 
 ## Proposed stack
 
-- One TypeScript repository with pnpm workspaces.
+- One TypeScript repository with Bun workspaces.
 - `client/` uses Vue 3, Vite, [UI SDK](https://ui-sdk.dev/) (`@ui-sdk/vue`) and UnoCSS with presetWind4. Vue Router and TanStack Vue Query were proposed for routing and data fetching.
-- `server/` uses Nitro on Node.js, Better Auth, Drizzle ORM, PostgreSQL and a FigCraft adapter.
+- `server/` uses Nitro on Bun, Better Auth, Drizzle ORM, PostgreSQL and a FigCraft adapter.
 - `shared/` contains types, Zod schemas, permissions and translation dictionaries.
 - `deploy/` covers Docker Compose, Caddy, configuration and backups.
 - `tests/` contains unit, integration and Playwright checks.

@@ -11,7 +11,7 @@ After sign-in, the [local viewer](http://127.0.0.1:4180/viewer) opens files in t
 Starting or building the client prepares the module if artifacts are missing or engine sources changed. To force a rebuild, run this from the project root.
 
 ```sh
-pnpm viewer:build
+bun run viewer:build
 ```
 
 The first build requires Workspace dependencies, Python 3, rustup, Rust 1.99.1 and the wasm32-unknown-unknown target. Install the toolchain with `rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown`. Tested on Apple Silicon with Chrome. See the [main README](../README.md) for local setup.

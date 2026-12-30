@@ -267,7 +267,7 @@ export default {
   'errors.member': 'Ce membre fait déjà partie du projet. Modifiez son rôle.',
   'errors.command': 'Commande inconnue',
   'errors.service': 'Échec de la requête. Vérifiez la connexion et réessayez.',
-  'errors.setup': 'Exécutez pnpm local:up',
+  'errors.setup': 'Exécutez bun run local:up',
   'count.design.one': '{n} design',
   'count.design.few': '{n} designs',
   'count.design.other': '{n} designs',

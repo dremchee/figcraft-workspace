@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "nitro dev --host 127.0.0.1 --port 3000",
-    "start": "node .output/server/index.mjs",
-    "build": "nitro build && node build-admin.mjs && node --check .output/manage.mjs",
+    "start": "bun .output/server/index.mjs",
+    "build": "nitro build && bun build-admin.mjs",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate"
   },
@@ -24,7 +24,6 @@
     "@types/pg": "^8.23.1",
     "citty": "0.2.2",
     "drizzle-kit": "0.31.11",
-    "esbuild": "0.28.2",
     "nitro": "3.0.261103-rc"
   }
 }

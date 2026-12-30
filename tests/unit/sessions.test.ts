@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { issueInvitation } from '../../server/src/sessions/open.ts'
 import { revokePending } from '../../server/src/sessions/revoke.ts'

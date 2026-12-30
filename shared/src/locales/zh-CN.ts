@@ -265,7 +265,7 @@ export default {
   'errors.member': '该成员已在项目中。请修改其角色。',
   'errors.command': '未知命令',
   'errors.service': '请求失败。请检查连接后重试。',
-  'errors.setup': '运行 pnpm local:up',
+  'errors.setup': '运行 bun run local:up',
   'count.design.one': '{n} 个设计',
   'count.design.few': '{n} 个设计',
   'count.design.other': '{n} 个设计',

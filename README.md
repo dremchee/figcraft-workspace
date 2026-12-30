@@ -6,38 +6,40 @@ A self-hosted team catalog for FigCraft. Sign in on the web, organize designs in
 
 [Run locally](#run-locally) · [Roadmap](PLAN.md) · [Architecture](docs/architecture.md) · [Verification](docs/verification.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Get started
+## Run locally
 
-Use Node.js 24+ and pnpm 10.34.10. If you use nvm, run `nvm install` in the repository to select Node.js 24. The fast checks run without Docker, Rust or FigCraft.
+Install Docker with Compose v2 or newer and free up port 4180. Docker builds the Bun API, Vue client, FigCraft Web, viewer and thumbnail renderer for Linux arm64 or amd64. The first build compiles Rust to WebAssembly and may take several minutes. Only Docker and Git are required on the host.
 
 ```sh
 git clone https://github.com/dremchee/figcraft-workspace.git
 cd figcraft-workspace
-pnpm install --frozen-lockfile
-pnpm check:fast
+docker compose up -d --build --wait
 ```
 
-## Run locally
+Open [Workspace](http://127.0.0.1:4180/) and sign in as `owner@workspace.local`. Read the generated password locally with `cat .local/private/owner.password`. To choose another email, set `OWNER_EMAIL` before the first start. Install FigCraft Desktop 0.21.0 if you want to open designs in the native app.
 
-After installing dependencies, start Docker with Compose and free up port 4180. The scripts use Bash, curl, tar, gzip, unzip, shasum and OpenSSL. Docker must support arm64 or amd64 Linux containers. Install FigCraft Desktop 0.21.0 only if you want to open designs in the native app.
+Use `docker compose logs -f api` to follow startup and `docker compose down` to stop. Repeat the build command after source changes. Keep the PostgreSQL volume and both `.local/private` and `.local/runtime`. The two launch methods share these data. See [deployment](deploy/README.md) for user IDs, existing installs and backups.
 
-The first build downloads and compiles the viewer and thumbnail modules. Allow several minutes and install Python 3 and rustup first. Subsequent builds reuse artifacts in `client/public/viewer/` and `.local/release/thumbnails/`. If you already have compatible prebuilt artifacts in both directories, skip the rustup command.
+## Develop with Bun
+
+Use Bun 1.4.2, pinned in `.bun-version`. The fast checks run without Docker, Rust or FigCraft.
+
+```sh
+bun ci
+bun run check:fast
+```
+
+For local builds and integration tests, install Python 3 and rustup. The scripts use Bash, curl, tar, gzip, unzip, shasum and OpenSSL. The development stack mounts local build outputs into the containers. Skip the rustup command if compatible artifacts are already in `client/public/viewer/` and `.local/release/thumbnails/`.
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
-pnpm local:up
-pnpm workspace doctor
+bun run local:up
+bun run workspace doctor
 ```
 
-The startup script downloads the [official FigCraft 0.21.0 releases](https://github.com/storytold/figcraft/releases/tag/v0.21.0), verifies SHA-256 checksums and starts the stack. The internal `node /app/manage.mjs init` command runs migrations and creates the owner, team and project once. Set `OWNER_EMAIL` before the first run to change the initial address. Subsequent runs preserve user data and settings.
+The startup script downloads the [official FigCraft 0.21.0 releases](https://github.com/storytold/figcraft/releases/tag/v0.21.0), verifies SHA-256 checksums and starts the stack. The internal `bun /app/manage.mjs init` command runs migrations and creates the owner, team and project once. Set `OWNER_EMAIL` before the first run to change the initial address. Subsequent runs preserve user data and settings.
 
-Open [Workspace](http://127.0.0.1:4180/) and sign in as `owner@workspace.local` by default. Read the initial password from `.local/private/owner.password`. On macOS, copy it from the project root.
-
-```sh
-pbcopy < .local/private/owner.password
-```
-
-Run `pnpm local:up` again after source changes to rebuild and restart the stack. For a restart without rebuilding, use `pnpm workspace stop` and `pnpm workspace start`. The standalone `pnpm dev` command starts Vite and Nitro without the database or authentication setup. Use the Docker stack for sign-in and collaboration.
+Run `bun run local:up` again after source changes to rebuild and restart the stack. For a restart without rebuilding, use `bun run workspace stop` and `bun run workspace start`. The standalone `bun run dev` command starts Vite and Nitro without the database or authentication setup. Use the Docker stack for sign-in and collaboration.
 
 When upgrading from stage 2, Workspace imports `.local/runtime/catalog.json` into the first project, preserving document IDs and leaving FigCraft files in place. Legacy sessions and role codes are disabled. The original JSON stays on disk. Subsequent changes go to PostgreSQL.
 
@@ -47,40 +49,40 @@ Workspace follows the browser’s preferred languages and falls back to English.
 
 The interface supports English, Russian, Spanish, French, German, Brazilian Portuguese, Simplified Chinese and Japanese. Changing languages preserves user content and stored project names. FigCraft Web and Desktop have their own settings.
 
-To edit a translation, open the matching [dictionary](shared/src/locales/). Use stable keys such as `auth.signIn` and `access.inviteTo`. Keep the same named placeholders in every language. Translate complete sentences so translators can move placeholders. The English dictionary defines the keys and parameter types. Run `pnpm typecheck` and `pnpm test` to check coverage, interpolation and plural forms.
+To edit a translation, open the matching [dictionary](shared/src/locales/). Use stable keys such as `auth.signIn` and `access.inviteTo`. Keep the same named placeholders in every language. Translate complete sentences so translators can move placeholders. The English dictionary defines the keys and parameter types. Run `bun run typecheck` and `bun run test` to check coverage, interpolation and plural forms.
 
 ## Manage the stack
 
-Run `pnpm workspace` from the repository root after installing dependencies. Each command accepts `--help`. The [citty](https://github.com/unjs/citty) CLI targets local Docker Compose by default.
+Run `bun run workspace` from the repository root after `bun ci`. The CLI uses the development stack by default. To target the Docker-only stack, set `WORKSPACE_COMPOSE_FILE=compose.yaml`. Each command accepts `--help`. The [citty](https://github.com/unjs/citty) CLI targets local Docker Compose by default.
 
-| Command                                                  | Purpose                                                                                                                                                              |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm workspace init`                                    | Build and start the local stack on first use. On a running stack, repeat initialization while preserving the owner.                                                  |
-| `pnpm workspace status`                                  | List containers, states and ports.                                                                                                                                   |
-| `pnpm workspace start` / `stop`                          | Start or stop existing containers and keep their data.                                                                                                               |
-| `pnpm workspace doctor`                                  | Check Compose, configuration, database connectivity, schema, owner, file access, thumbnail module, FigCraft Server and API. Any failure returns a nonzero exit code. |
-| `pnpm workspace logs --follow`                           | Follow API logs. Omit `--follow` for the latest 50 lines.                                                                                                            |
-| `pnpm workspace config check`                            | Validate JSON and environment variables without Docker. Use `--file path.json` to select a file.                                                                     |
-| `pnpm workspace db migrate`                              | Apply migrations and move legacy thumbnails on a running stack.                                                                                                      |
-| `pnpm workspace thumbnails rebuild`                      | Render all thumbnails sequentially. Add `--file ID` for one design, using its 16-character ID from the URL.                                                          |
-| `pnpm workspace backup --confirm`                        | Take a consistent snapshot while briefly stopping the API and FigCraft Server.                                                                                       |
-| `pnpm workspace restore DIRECTORY --port 4183 --confirm` | Verify a trusted backup and restore it to a separate local stack.                                                                                                    |
+| Command                                                     | Purpose                                                                                                                                                              |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run workspace init`                                    | Build and start the local stack on first use. On a running stack, repeat initialization while preserving the owner.                                                  |
+| `bun run workspace status`                                  | List containers, states and ports.                                                                                                                                   |
+| `bun run workspace start` / `stop`                          | Start or stop existing containers and keep their data.                                                                                                               |
+| `bun run workspace doctor`                                  | Check Compose, configuration, database connectivity, schema, owner, file access, thumbnail module, FigCraft Server and API. Any failure returns a nonzero exit code. |
+| `bun run workspace logs --follow`                           | Follow API logs. Omit `--follow` for the latest 50 lines.                                                                                                            |
+| `bun run workspace config check`                            | Validate JSON and environment variables without Docker. Use `--file path.json` to select a file.                                                                     |
+| `bun run workspace db migrate`                              | Apply migrations and move legacy thumbnails on a running stack.                                                                                                      |
+| `bun run workspace thumbnails rebuild`                      | Render all thumbnails sequentially. Add `--file ID` for one design, using its 16-character ID from the URL.                                                          |
+| `bun run workspace backup --confirm`                        | Take a consistent snapshot while briefly stopping the API and FigCraft Server.                                                                                       |
+| `bun run workspace restore DIRECTORY --port 4183 --confirm` | Verify a trusted backup and restore it to a separate local stack.                                                                                                    |
 
 ### Backup and restore
 
 Wait for edits to sync and notify the team before starting. **Backup disconnects active editors.** It requires the bundled PostgreSQL instance and shared Compose data directory. The CLI restarts the API and FigCraft Server even if writing the backup fails.
 
 ```sh
-pnpm workspace doctor
-pnpm workspace backup --output .local/before-upgrade --confirm
-pnpm workspace restore .local/before-upgrade --port 4183 --confirm
+bun run workspace doctor
+bun run workspace backup --output .local/before-upgrade --confirm
+bun run workspace restore .local/before-upgrade --port 4183 --confirm
 ```
 
 Without `--output`, the CLI creates a new directory under `.local/backups/`. It refuses to overwrite an existing directory. Backups include a PostgreSQL dump, FigCraft designs and edit logs, thumbnails and configuration for Workspace, Caddy and FigCraft Server. Completed backups have a `manifest.json` with SHA-256 checksums. **Backups are unencrypted** and contain private data and password hashes. Restrict access and restore only from trusted sources.
 
 Restore requires local builds and a free port. It creates a separate Compose project and a `.local/restore-…` directory. Caddy and FigCraft settings are regenerated for the new port from project templates. The original settings remain in the backup for comparison. Designs, roles and user passwords carry over. Service secrets are regenerated and sessions, invitations and access links are cleared. Sign in with an account and password from the backup.
 
-To manage the restored stack, substitute the Compose file path printed by `restore` in `WORKSPACE_COMPOSE_FILE=PATH pnpm workspace doctor`. The same prefix works with `status`, `stop` and `start`. The original stack keeps its port.
+To manage the restored stack, substitute the Compose file path printed by `restore` in `WORKSPACE_COMPOSE_FILE=PATH bun run workspace doctor`. The same prefix works with `status`, `stop` and `start`. The original stack keeps its port.
 
 ## Server configuration
 
@@ -105,7 +107,7 @@ LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f deploy/compose.local.yam
 
 ## Server logs
 
-Run `pnpm workspace logs --follow` from the project root. [consola](https://github.com/unjs/consola) writes one JSON event per line. Match the `X-Request-Id` response header from `/api/workspace` to `requestId`. Events include the operation, HTTP status and duration in milliseconds. They omit request and response bodies, cookies, links and exception text.
+Run `bun run workspace logs --follow` from the project root. [consola](https://github.com/unjs/consola) writes one JSON event per line. Match the `X-Request-Id` response header from `/api/workspace` to `requestId`. Events include the operation, HTTP status and duration in milliseconds. They omit request and response bodies, cookies, links and exception text.
 
 The default `CONSOLA_LEVEL=3` logs commands, warnings and errors. Level `4` adds successful catalog and thumbnail reads, including health checks. Level `1` keeps warnings and errors. Level `0` keeps only errors. Enable verbose logs with the command below and repeat with level `3` to return to normal.
 
@@ -169,22 +171,22 @@ After signing in, use the [local viewer](http://127.0.0.1:4180/viewer) to open a
 
 ## Verification
 
-Run `pnpm check:fast` before pushing. [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and pushes to `main`, then bundles the Vue client, API and management CLI. You can also start CI from the Actions tab. CI skips the Rust build and Docker integration tests. Run `pnpm check` locally to include the WebAssembly viewer.
+Run `bun run check:fast` before pushing. [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and pushes to `main`, validates both Compose files and bundles the Vue client, API and management CLI. You can also start CI from the Actions tab. CI skips the Rust build and Docker integration tests. Run `bun run check` locally to include the WebAssembly viewer.
 
-ESLint checks Vue templates, TypeScript and JavaScript. Prettier handles those files plus CSS, HTML, Markdown, JSON and YAML. Both respect `.gitignore`. Prettier also skips the pnpm lockfile and generated Drizzle migrations. Run `pnpm lint:fix` before `pnpm format` when applying automatic fixes.
+ESLint checks Vue templates, TypeScript and JavaScript. Prettier handles those files plus CSS, HTML, Markdown, JSON and YAML. Both respect `.gitignore`. Prettier also skips the Bun lockfile and generated Drizzle migrations. Run `bun run lint:fix` before `bun run format` when applying automatic fixes.
 
-| Command                                                                   | Coverage                                                                                                                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint` / `pnpm lint:fix`                                             | Check code or apply ESLint fixes                                                                                                            |
-| `pnpm format:check` / `pnpm format`                                       | Check formatting or rewrite files with Prettier                                                                                             |
-| `pnpm check:fast`                                                         | Lint, formatting, type checks, unit tests and Workspace configuration validation                                                            |
-| `pnpm check`                                                              | Fast checks plus client, WebAssembly viewer, API and management builds                                                                      |
-| `pnpm test`                                                               | Offline unit tests                                                                                                                          |
-| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" pnpm test:cli` | Official CLI in Docker with temporary data and networking disabled                                                                          |
-| `pnpm test:admin`                                                         | Workspace CLI, consistent backups, corrupt backup rejection and restored access                                                             |
-| `pnpm test:teams`                                                         | Permissions and invitations with PostgreSQL, FigCraft Server and Chrome                                                                     |
-| `pnpm test:workspace`                                                     | Chrome sync with a temporary FigCraft Desktop profile on macOS                                                                              |
-| `TEST_DOCUMENT=<ID> node tests/integration/preview.mjs`                   | Scroll, zoom and pan measurements in Chrome against an existing design on the primary local stack. Replace `<ID>` with the ID from its URL. |
-| `pnpm --filter @workspace/server db:generate`                             | Generate migrations after Drizzle schema changes                                                                                            |
+| Command                                                                      | Coverage                                                                                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run lint` / `bun run lint:fix`                                          | Check code or apply ESLint fixes                                                                                                            |
+| `bun run format:check` / `bun run format`                                    | Check formatting or rewrite files with Prettier                                                                                             |
+| `bun run check:fast`                                                         | Lint, formatting, type checks, unit tests and Workspace configuration validation                                                            |
+| `bun run check`                                                              | Fast checks plus client, WebAssembly viewer, API and management builds                                                                      |
+| `bun run test`                                                               | Offline unit tests                                                                                                                          |
+| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" bun run test:cli` | Official CLI in Docker with temporary data and networking disabled                                                                          |
+| `bun run test:admin`                                                         | Workspace CLI, consistent backups, corrupt backup rejection and restored access                                                             |
+| `bun run test:teams`                                                         | Permissions and invitations with PostgreSQL, FigCraft Server and Chrome                                                                     |
+| `bun run test:workspace`                                                     | Chrome sync with a temporary FigCraft Desktop profile on macOS                                                                              |
+| `TEST_DOCUMENT=<ID> bun tests/integration/preview.mjs`                       | Scroll, zoom and pan measurements in Chrome against an existing design on the primary local stack. Replace `<ID>` with the ID from its URL. |
+| `bun run --filter @workspace/server db:generate`                             | Generate migrations after Drizzle schema changes                                                                                            |
 
-Run `pnpm local:up` before integration tests. Browser tests require Chrome. Desktop tests also require Python 3 and FigCraft. Run stack tests sequentially. Each uses an isolated Compose project with temporary data on port 4181. Restore tests also need port 4183.
+Run `bun run local:up` before integration tests. Browser tests require Chrome. Desktop tests also require Python 3 and FigCraft. Run stack tests sequentially. Each uses an isolated Compose project with temporary data on port 4181. Restore tests also need port 4183.

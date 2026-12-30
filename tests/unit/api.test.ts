@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
-import test, { type TestContext } from 'node:test'
+import { test, onTestFinished } from 'bun:test'
 import { invite, refreshThumbnail, request, uploadArchive } from '../../client/src/api.ts'
 
-function transport(t: TestContext, send: typeof fetch) {
+function transport(send: (url: RequestInfo | URL, options?: RequestInit) => Promise<Response>) {
   const original = globalThis.fetch
-  globalThis.fetch = send
-  t.after(() => {
+  globalThis.fetch = send as typeof fetch
+  onTestFinished(() => {
     globalThis.fetch = original
   })
 }
 
-test('catalog reads bypass caching and commands use JSON on the same origin', async t => {
+test('catalog reads bypass caching and commands use JSON on the same origin', async () => {
   const calls: RequestInit[] = []
-  transport(t, async (url, options) => {
+  transport(async (url, options) => {
     assert.equal(url, '/api/workspace')
     calls.push(options!)
     return Response.json(options?.body ? { access: 'view' } : { user: null })
@@ -32,7 +32,7 @@ test('catalog reads bypass caching and commands use JSON on the same origin', as
   })
 })
 
-test('login and guest failures stay on the page, expired member sessions trigger a reload', async t => {
+test('login and guest failures stay on the page, expired member sessions trigger a reload', async () => {
   let reloads = 0
   const original = Object.getOwnPropertyDescriptor(globalThis, 'location')
   Object.defineProperty(globalThis, 'location', {
@@ -43,11 +43,11 @@ test('login and guest failures stay on the page, expired member sessions trigger
       },
     },
   })
-  t.after(() => {
+  onTestFinished(() => {
     if (original) Object.defineProperty(globalThis, 'location', original)
     else Reflect.deleteProperty(globalThis, 'location')
   })
-  transport(t, async () => Response.json({ error: 'Ошибка входа' }, { status: 401 }))
+  transport(async () => Response.json({ error: 'Ошибка входа' }, { status: 401 }))
   await assert.rejects(
     request({ action: 'login', email: 'user@example.test', password: 'sample-password' }),
     /Ошибка входа/,
@@ -58,9 +58,9 @@ test('login and guest failures stay on the page, expired member sessions trigger
   assert.equal(reloads, 1)
 })
 
-test('no retries for transient errors, no raw error page or request details in messages', async t => {
+test('no retries for transient errors, no raw error page or request details in messages', async () => {
   let calls = 0
-  transport(t, async () => {
+  transport(async () => {
     calls++
     return new Response('<html>gateway detail</html>', { status: 503 })
   })
@@ -69,10 +69,10 @@ test('no retries for transient errors, no raw error page or request details in m
   assert.equal(calls, 2)
 })
 
-test('thumbnail refresh keeps its cancellation signal and distinguishes lost access from a temporary failure', async t => {
+test('thumbnail refresh keeps its cancellation signal and distinguishes lost access from a temporary failure', async () => {
   const controller = new AbortController()
   let status = 200
-  transport(t, async (url, options) => {
+  transport(async (url, options) => {
     assert.equal(url, '/api/workspace?thumbnail=123&refresh=1')
     assert.equal(options?.signal, controller.signal)
     return Response.json({ thumbnail: '/image' }, { status })
@@ -84,9 +84,9 @@ test('thumbnail refresh keeps its cancellation signal and distinguishes lost acc
   await assert.rejects(refresh())
 })
 
-test('malformed success response and network timeout are actionable failures', async t => {
+test('malformed success response and network timeout are actionable failures', async () => {
   let timeout = false
-  transport(t, async () => {
+  transport(async () => {
     if (timeout) throw new DOMException('Internal details', 'TimeoutError')
     return new Response('<html>not an API</html>')
   })
@@ -104,10 +104,11 @@ test('a cancelled upload does not start a request', async () => {
   )
 })
 
-test('multipart uploads report progress, propagate API errors and abort in flight', async t => {
+test('multipart uploads report progress, propagate API errors and abort in flight', async () => {
   const controller = new AbortController()
   const file = new File(['mock'], 'example.figcraft')
   const progress: number[] = []
+  const payloads: Promise<string>[] = []
   let attempts = 0
   class Upload {
     upload = { onprogress: (_event: unknown) => {}, onload: () => {} }
@@ -123,7 +124,11 @@ test('multipart uploads report progress, propagate API errors and abort in fligh
     send(data: FormData) {
       attempts++
       assert.equal(data.get('projectId'), 'project')
-      assert.equal(data.get('file'), file)
+      const uploaded = data.get('file')
+      assert.ok(uploaded instanceof File)
+      assert.equal(uploaded.name, file.name)
+      assert.equal(uploaded.size, file.size)
+      payloads.push(uploaded.text())
       this.upload.onprogress({ lengthComputable: true, loaded: 1, total: 4 })
       if (attempts === 2) return controller.abort()
       this.upload.onload()
@@ -136,17 +141,18 @@ test('multipart uploads report progress, propagate API errors and abort in fligh
     }
   }
   Object.defineProperty(globalThis, 'XMLHttpRequest', { value: Upload, configurable: true })
-  t.after(() => {
+  onTestFinished(() => {
     Reflect.deleteProperty(globalThis, 'XMLHttpRequest')
   })
   const upload = () => uploadArchive(file, 'project', n => progress.push(n), controller.signal)
   await assert.rejects(upload(), { message: 'Дубликат макета' })
   await assert.rejects(upload(), { message: 'Upload cancelled' })
+  assert.deepEqual(await Promise.all(payloads), ['mock', 'mock'])
   assert.deepEqual(progress, [25, 100, 25])
   assert.equal(attempts, 2)
 })
 
-test('recognized API error codes take precedence over fallback text', async t => {
-  transport(t, async () => Response.json({ code: 'errors.accessDenied', error: 'fallback' }, { status: 403 }))
+test('recognized API error codes take precedence over fallback text', async () => {
+  transport(async () => Response.json({ code: 'errors.accessDenied', error: 'fallback' }, { status: 403 }))
   await assert.rejects(request(), { message: 'Insufficient permissions' })
 })

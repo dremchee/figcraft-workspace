@@ -265,7 +265,7 @@ export default {
   'errors.member': 'Already a project member. Change their role.',
   'errors.command': 'Unknown command',
   'errors.service': 'Request failed. Check your connection and try again.',
-  'errors.setup': 'Run pnpm local:up',
+  'errors.setup': 'Run bun run local:up',
   'count.design.one': '{n} design',
   'count.design.few': '{n} designs',
   'count.design.other': '{n} designs',

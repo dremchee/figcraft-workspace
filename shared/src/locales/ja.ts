@@ -265,7 +265,7 @@ export default {
   'errors.member': 'すでにプロジェクトのメンバーです。役割を変更してください。',
   'errors.command': '不明なコマンド',
   'errors.service': 'リクエストに失敗しました。接続を確認して再試行してください。',
-  'errors.setup': 'pnpm local:up を実行してください',
+  'errors.setup': 'bun run local:up を実行してください',
   'count.design.one': '{n} 件のデザイン',
   'count.design.few': '{n} 件のデザイン',
   'count.design.other': '{n} 件のデザイン',

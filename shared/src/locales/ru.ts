@@ -265,7 +265,7 @@ export default {
   'errors.member': 'Участник уже в проекте. Измените его роль.',
   'errors.command': 'Неизвестная команда',
   'errors.service': 'Не удалось выполнить операцию. Проверьте подключение и повторите попытку.',
-  'errors.setup': 'Запустите pnpm local:up',
+  'errors.setup': 'Запустите bun run local:up',
   'count.design.one': '{n} макет',
   'count.design.few': '{n} макета',
   'count.design.other': '{n} макетов',

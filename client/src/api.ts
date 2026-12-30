@@ -87,8 +87,8 @@ export async function refreshThumbnail(id: string, signal: AbortSignal) {
 
 // Only multipart uploads need XHR's upload progress events. ofetch still handles
 // the response, session expiry and errors in the same way as other commands.
-function uploadTransport(progress: (value: number) => void, signal: AbortSignal): Fetch {
-  return (url, options) =>
+function uploadTransport(progress: (value: number) => void, signal: AbortSignal) {
+  return (url: RequestInfo | URL, options?: RequestInit) =>
     new Promise<Response>((resolve, reject) => {
       if (signal.aborted) return reject(new DOMException('Aborted', 'AbortError'))
       if (!(options?.body instanceof FormData)) return reject(new TypeError('Expected a multipart upload'))
@@ -121,7 +121,7 @@ export async function uploadArchive(
   const body = new FormData()
   body.set('file', file)
   body.set('projectId', projectId)
-  const upload = api.create({}, { fetch: uploadTransport(progress, signal) })
+  const upload = api.create({}, { fetch: uploadTransport(progress, signal) as Fetch })
   const result = await execute<{ id: string }>(upload, body)
   if (!result.id) throw new ApiError('errors.import')
 }

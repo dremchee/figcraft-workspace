@@ -18,7 +18,7 @@ if [[ "${1:-}" = up ]]; then
       (umask 077; openssl rand -hex 24 > "$file")
     fi
   done
-  pnpm build
+  bun run build
   set -- up -d --wait --force-recreate
 fi
 docker compose -f deploy/compose.local.yaml "$@"

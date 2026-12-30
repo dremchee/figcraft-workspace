@@ -28,7 +28,7 @@ export function composeFor(file: string, project?: string) {
         'compose',
         ...(project ? ['-p', project] : []),
         '--project-directory',
-        resolve('deploy'),
+        resolve(file) === resolve('compose.yaml') ? process.cwd() : resolve('deploy'),
         '-f',
         resolve(file),
         ...args,
@@ -40,7 +40,7 @@ export function composeFor(file: string, project?: string) {
 export const compose = composeFor(process.env.WORKSPACE_COMPOSE_FILE || 'deploy/compose.local.yaml')
 
 export function manage(...args: string[]) {
-  compose(['exec', '-T', 'api', 'node', '/app/manage.mjs', ...args])
+  compose(['exec', '-T', 'api', 'bun', '/app/manage.mjs', ...args])
 }
 
 export function runningServices() {
@@ -92,7 +92,7 @@ export async function doctor() {
         'exec',
         '-T',
         'api',
-        'node',
+        'bun',
         '-e',
         "fetch('http://127.0.0.1:3000/api/workspace',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1))",
       ],

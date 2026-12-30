@@ -1,0 +1,96 @@
+name: figcraft-workspace-local
+
+services:
+  setup:
+    image: oven/bun:1.4.2-slim
+    user: '0:0'
+    network_mode: none
+    command: ['sh', '/opt/setup.sh']
+    environment:
+      LOCAL_UID: ${LOCAL_UID:-1000}
+      LOCAL_GID: ${LOCAL_GID:-1000}
+    volumes:
+      - ./deploy/setup.sh:/opt/setup.sh:ro
+      - ./.local/private:/run/private
+      - ./.local/runtime:/state
+      - db-password:/run/db
+
+  db:
+    image: postgres:18-bookworm
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: workspace
+      POSTGRES_DB: workspace
+      POSTGRES_PASSWORD_FILE: /run/db/database.password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - db-password:/run/db:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U workspace -d workspace -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    ports:
+      - '127.0.0.1:4180:4180'
+    volumes:
+      - ./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+
+  figcraft:
+    build:
+      context: .
+      target: figcraft
+    network_mode: service:gateway
+    user: '${LOCAL_UID:-1000}:${LOCAL_GID:-1000}'
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    volumes:
+      - ./deploy/server.local.toml:/opt/server.toml:ro
+      - ./.local/runtime:/state
+    healthcheck:
+      test: ['CMD', '/opt/figcraft-server', '--config', '/opt/server.toml', 'healthcheck']
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
+    stop_grace_period: 45s
+
+  api:
+    build:
+      context: .
+      target: api
+    network_mode: service:gateway
+    user: '${LOCAL_UID:-1000}:${LOCAL_GID:-1000}'
+    depends_on:
+      figcraft:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'bun', '-e', "fetch('http://127.0.0.1:3000/api/workspace').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    environment:
+      HOST: 127.0.0.1
+      PORT: 3000
+      WORKSPACE_CONFIG: /etc/workspace.config.json
+      PGPASSWORD_FILE: /run/private/database.password
+      BETTER_AUTH_SECRET_FILE: /run/private/auth.secret
+      CONSOLA_LEVEL: ${CONSOLA_LEVEL:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+    volumes:
+      - ./deploy/workspace.config.json:/etc/workspace.config.json:ro
+      - ./.local/runtime:/state
+      - ./.local/private:/run/private:ro
+
+volumes:
+  pgdata:
+  db-password:

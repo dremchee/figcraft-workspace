@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { test, onTestFinished } from 'bun:test'
 import { zipSync } from 'fflate'
 import { thumbnailDisk } from '../../server/src/documents/thumbnail-storage.ts'
 import { archiveThumbnail, cardRevision, createThumbnails } from '../../server/src/documents/thumbnails.ts'
@@ -19,9 +19,9 @@ test('archive thumbnails are optional and limited to 512 KiB', () => {
   assert.equal(archiveThumbnail(zipSync({ 'other.png': png })), null)
 })
 
-test('thumbnail migration is repeatable and confines access to the matching document', async t => {
+test('thumbnail migration is repeatable and confines access to the matching document', async () => {
   const root = await mkdtemp(join(tmpdir(), 'workspace-previews-'))
-  t.after(() => rm(root, { force: true, recursive: true }))
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   const { migrateThumbnail, loadThumbnail, saveThumbnail, discardThumbnail } = createThumbnails(
     thumbnailDisk(join(root, 'thumbnails')),
   )
@@ -40,9 +40,9 @@ test('thumbnail migration is repeatable and confines access to the matching docu
   assert.equal(await loadThumbnail(id, path), null)
 })
 
-test('revisioned PNGs are scoped to one document and coexist with legacy images', async t => {
+test('revisioned PNGs are scoped to one document and coexist with legacy images', async () => {
   const root = await mkdtemp(join(tmpdir(), 'workspace-previews-'))
-  t.after(() => rm(root, { force: true, recursive: true }))
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   const { saveThumbnail, loadThumbnail, discardThumbnail } = createThumbnails(thumbnailDisk(join(root, 'thumbnails')))
   const initial = await saveThumbnail(id, png)
   const zero = await saveThumbnail(id, png, 0)
@@ -75,9 +75,9 @@ test('the in-memory driver uses the same keys, validation and raw binary format'
   assert.equal(await store.loadThumbnail(id, path), null)
 })
 
-test('the disk driver reads pre-existing thumbnails without rewriting them', async t => {
+test('the disk driver reads pre-existing thumbnails without rewriting them', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'workspace-previews-'))
-  t.after(() => rm(dir, { force: true, recursive: true }))
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   const store = createThumbnails(thumbnailDisk(dir))
   for (const [suffix, mime, bytes] of [
     ['jpg', 'image/jpeg', Buffer.from('ffd8ff00', 'hex')],
@@ -96,9 +96,9 @@ test('the disk driver reads pre-existing thumbnails without rewriting them', asy
   assert.equal(await store.loadThumbnail(id, 'thumbnails/' + id + '.jpg'), null)
 })
 
-test('competing writes leave a single complete private file and no temporary files', async t => {
+test('competing writes leave a single complete private file and no temporary files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'workspace-previews-'))
-  t.after(() => rm(root, { force: true, recursive: true }))
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   const dir = join(root, 'thumbnails')
   const store = createThumbnails(thumbnailDisk(dir))
   const versions = [1, 2, 3].map(n => Buffer.concat([png, Buffer.alloc(n * 16384, n)]))
