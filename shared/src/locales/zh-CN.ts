@@ -265,6 +265,7 @@ export default {
   'errors.format': '请求格式错误',
   'errors.signOut': '请先退出账户',
   'errors.input': '请检查输入内容',
+  'errors.importBusy': '正在导入另一个设计，请稍后重试。',
   'errors.snapshot': '快照过大。请尝试仅导入一页。',
   'errors.size': '文件大小须介于 1 字节和 50 MiB 之间',
   'errors.archive': '需要 FigCraft 归档文件',

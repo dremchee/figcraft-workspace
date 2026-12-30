@@ -35,7 +35,7 @@ Teams own projects. A person can join multiple teams. The Workspace administrato
 
 ## Architecture
 
-One Nitro application contains modules for projects, documents and sessions. An adapter handles CLI calls. The client and server share contracts. The server computes permissions. Workspace builds and runs independently and uses official FigCraft clients and server for collaboration. See [architecture](docs/architecture.md).
+One Nitro application contains modules for projects, documents and sessions. An adapter handles CLI calls. The client and server share contracts. The server computes permissions. Workspace builds and runs independently and uses stock FigCraft Desktop with a memory-optimized build of FigCraft Server for collaboration. See [architecture](docs/architecture.md).
 
 ## Preview links
 
@@ -77,7 +77,7 @@ PostgreSQL stores users, teams, memberships, projects, roles, invitations and Fi
 - [x] Verify `comment`, link reuse, expiry, explicit revocation and reconnection. Local links last one hour.
 - [x] Check preview links after Desktop edits. On catalog open and reload, check revisions and refresh changed thumbnails without polling.
 - [x] Open a Workspace document and one page from a large test design in both clients.
-- [ ] Import the entire large test design. Address snapshot and memory limits. Verify fonts, images and saved changes on the complete design.
+- [x] Import the entire five-page test design. Compare layers, image data and font references after a Desktop export. Reopen a Desktop edit after server restart.
 
 See the [verification report](docs/verification.md) for results and limitations.
 
@@ -99,7 +99,7 @@ Core catalog flows, project access, theme and opening preferences are in place. 
 - [x] Implement sign-in, registration by invitation, team selection and accessible project lists. Handle expired invitations, missing access and empty teams.
 - [x] Build the home screen with recent designs, search and team-scoped previews. Use UI SDK for menus, dialogs and search and UnoCSS for styling.
 - [x] Create and import designs with project selection, progress and errors. Respect permissions for renames and moves.
-- [x] Offer Desktop and browser actions and page link copying from design cards. Keep Web available when app launch is canceled or Desktop is missing.
+- [x] Offer Desktop and browser actions and page link copying from design cards. Offer read-only preview when Desktop is unavailable or the launch is canceled.
 - [x] Add **Share → Copy viewing link** with explicit audience selection. Test mobile layouts and expired or revoked links.
 - [x] Move intermediate preview rendering into a Web Worker and test pan and zoom on the large test design.
 - [x] Default members and guests to the [worker-based FigCraft viewer](viewer/README.md). Test tile caching on the large test design and FigCraft Web fallback on startup failure.
@@ -117,7 +117,7 @@ Core catalog flows, project access, theme and opening preferences are in place. 
 - [x] Add a [local CLI](README.md#manage-the-stack). Check consistent backups of PostgreSQL, designs and settings, isolated restore, preserved roles and invalidated old links.
 - [ ] Schedule backups on the deployment host, store copies off-host and test recovery of permissions and recent changes on an isolated stack.
 
-**Acceptance criteria** — an editor and commenter collaborate on one document using Desktop and Web. An uninvited user from another team cannot see the design or obtain a link via API. The owner revokes the commenter’s access while the editor keeps working. Confirmed changes survive restart. The workflow requires no helper, VPN or Desktop settings changes.
+**Acceptance criteria** — an editor and commenter collaborate in Desktop and see the same document in browser preview. An uninvited user from another team cannot see the design or obtain a link via API. The owner revokes the commenter’s access while the editor keeps working. Confirmed changes survive restart. The workflow requires no helper, VPN or Desktop settings changes.
 
 ## After the first release
 

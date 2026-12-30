@@ -2,7 +2,7 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
-import { figcraftCommands } from '../../server/src/adapters/figcraft/bridge.ts'
+import { figcraftCommands, ImportBusy } from '../../server/src/adapters/figcraft/bridge.ts'
 import { publicEndpoint } from '../../server/src/adapters/figcraft/links.ts'
 
 const endpoint = 'wss://design.example.test/live/'
@@ -114,4 +114,28 @@ test('accept secure endpoints and local development sockets only', () => {
   ]) {
     assert.throws(() => publicEndpoint(invalid))
   }
+})
+
+test('only one archive expands at a time and a failed import releases its slot', async () => {
+  const archive = Buffer.from('504b0304', 'hex')
+  const ready = Promise.withResolvers<void>()
+  const pending = Promise.withResolvers<string>()
+  let attempts = 0
+  const cli = figcraftCommands(endpoint, async op => {
+    if (op === 'links revoke') return ''
+    assert.equal(op, 'files add')
+    if (++attempts === 1) {
+      ready.resolve()
+      return pending.promise
+    }
+    return [added, editHeader, viewHeader].join('\n')
+  })
+  const first = cli.addArchiveFile('First', archive)
+  await ready.promise
+  await assert.rejects(cli.addArchiveFile('Second', archive), ImportBusy)
+  assert.equal(attempts, 1)
+  pending.reject(Error('Invalid snapshot'))
+  await assert.rejects(first, /Invalid snapshot/)
+  assert.equal(await cli.addArchiveFile('Retry', archive), file)
+  assert.equal(attempts, 2)
 })

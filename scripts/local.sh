@@ -4,8 +4,10 @@ cd "$(dirname "$0")/.."
 export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
 if [[ "${1:-}" = up ]]; then
   bash scripts/figcraft-release.sh
+  docker build --target server-bin --output type=local,dest=.local/release/server-build .
+  mv .local/release/server-build/figcraft-server .local/release/figcraft-server
   engine=.local/release/thumbnails/engine_bg.wasm
-  if [[ ! -s "$engine" || ! -s .local/release/thumbnails/engine.js || viewer/src/thumbnails.rs -nt "$engine" || viewer/Cargo.lock -nt "$engine" ]]; then
+  if [[ ! -s "$engine" || ! -s .local/release/thumbnails/engine.js || viewer/src/thumbnails.rs -nt "$engine" || viewer/Cargo.lock -nt "$engine" || scripts/compact-kind.patch -nt "$engine" ]]; then
     bash scripts/build-viewer.sh thumbnails
   fi
   mkdir -p .local/runtime

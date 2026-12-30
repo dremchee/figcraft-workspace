@@ -10,6 +10,7 @@ import { buildBlankFigcraftArchive } from './blank.ts'
 import { checkedId, clientLink, initialLinks, issuedLink, publicEndpoint, publishedId } from './links.ts'
 
 export class SnapshotTooLarge extends Error {}
+export class ImportBusy extends Error {}
 class FigcraftCommandError extends Error {
   readonly code = 'FIGCRAFT_CLI'
 }
@@ -31,13 +32,19 @@ export function createCliBridge({ binPath, dataDir, wsPublicUrl }: Settings) {
       // Only a definitive CLI reply qualifies as a completed retry.
       const stderr = e instanceof Error && 'stderr' in e && typeof e.stderr === 'string' ? e.stderr.trim() : ''
       if (operation === 'links revoke' && stderr === 'figcraft-server: that file has no such link') return ''
-      if (operation === 'files add' && /message too large/i.test(stderr)) throw new SnapshotTooLarge()
+      if (
+        operation === 'files add' &&
+        /message too large|this server keeps files up to|materialized memory budget/i.test(stderr)
+      ) {
+        throw new SnapshotTooLarge()
+      }
       throw new FigcraftCommandError('FigCraft command failed (' + operation + ')')
     }
   })
 }
 
 export function figcraftCommands(server: string, run: Run) {
+  let importing = false
   async function revokeLink(file: string, link: string) {
     await run('links revoke', checkedId(file), checkedId(link))
   }
@@ -68,9 +75,16 @@ export function figcraftCommands(server: string, run: Run) {
       const title = designName.parse(name)
       return publish(title, buildBlankFigcraftArchive(title))
     },
-    addArchiveFile(name: string, archive: Uint8Array) {
+    async addArchiveFile(name: string, archive: Uint8Array) {
       checkUpload(archive)
-      return publish(designName.parse(name), archive)
+      // Even small archives can expand into very large collaboration snapshots.
+      if (importing) throw new ImportBusy()
+      importing = true
+      try {
+        return await publish(designName.parse(name), archive)
+      } finally {
+        importing = false
+      }
     },
     removeFile,
     revokeLink,

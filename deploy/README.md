@@ -2,7 +2,7 @@
 
 ## Docker Compose
 
-From the repository root, run `docker compose up -d --build --wait`. The multi-stage Dockerfile builds the server and client with Bun, compiles both WebAssembly targets and verifies the upstream FigCraft archives. The final containers use the built assets. The gateway publishes only `127.0.0.1:4180`. Use `docker compose ps` to check the services and `docker compose logs api` for startup diagnostics.
+From the repository root, run `docker compose up -d --build --wait`. The multi-stage Dockerfile builds the API and client with Bun. It verifies the upstream archives and builds the FigCraft Server binary and both WebAssembly targets with Rust. Use the same binary for the API’s CLI and the collaboration service. The initial Rust build can take several minutes. The final containers use the built assets. The gateway publishes only `127.0.0.1:4180`. Use `docker compose ps` to check the services and `docker compose logs api` for startup diagnostics.
 
 The one-shot `setup` service creates missing credentials and initializes empty data directories. It exits successfully before the database and FigCraft Server start. PostgreSQL gets a separate volume containing only its password. The API waits for both services, migrates the database, and creates the initial owner once. The initial credentials are `owner@workspace.local` and the contents of `.local/private/owner.password`. Never commit these files or include them in an image.
 
@@ -11,6 +11,10 @@ The API and FigCraft Server use UID and GID 1000 by default. On Linux, set `LOCA
 Use `docker compose down` to stop. Keep the project name and the `pgdata` volume across upgrades. Both Compose configurations share the same local project, data, and port. Stop one before switching to the other. The development command `bun run local:up` uses `deploy/compose.local.yaml` with host build outputs and the current user's IDs. Run it before using the development restore workflow or integration tests.
 
 For the FigCraft Web fallback, Caddy also serves `localhost` on the same loopback port. Open the catalog on 127.0.0.1. The download script creates a separate `preview.html` that loads `preview-bridge.js` in the iframe. Rebuild the stack after updating the embed or Caddy configuration.
+
+## Large imports
+
+Keep `max_file_mb` in `server.local.toml` at 320 for the bundled build. This bounds the expanded snapshot during publication. Caddy allows 51 MiB including multipart overhead and the API accepts 50 MiB of file data. Changing just the server limit on the upstream binary can exhaust memory. Rebuild both the API and FigCraft services together after updating the patch.
 
 ## Persistent data
 

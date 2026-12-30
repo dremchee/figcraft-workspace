@@ -268,6 +268,7 @@ export default {
   'errors.format': 'Format de requête invalide',
   'errors.signOut': 'Déconnectez-vous d’abord',
   'errors.input': 'Vérifiez les données saisies',
+  'errors.importBusy': 'Un autre design est en cours d’importation. Réessayez dans une minute.',
   'errors.snapshot': 'L’instantané est trop volumineux. Essayez d’importer une seule page.',
   'errors.size': 'La taille doit être comprise entre 1 octet et 50 Mio',
   'errors.archive': 'Une archive FigCraft est requise',

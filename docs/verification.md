@@ -23,9 +23,14 @@ Member links last one hour and web sessions last 12 hours. If a connection drops
 
 ## Import and preview
 
-The large test archive is about 36 MiB and contains 51,987 nodes. It passed the 50 MiB HTTP limit. During publication the server rejected a message larger than 257 MiB. Raising the snapshot limit to 512 MiB exhausted memory and terminated the server process under a Docker limit of about 7.8 GiB. Offline import also failed to complete. The snapshot limit was restored to 256 MiB.
+The complete five-page archive (37,915,129 bytes) passed the 50 MiB upload check. FigCraft expanded its repeated component geometry into a 296,579,118-byte collaboration snapshot. The upstream server refused the message at 256 MiB. Increasing only the limit to 512 MiB previously exhausted the roughly 7.8 GiB Docker allocation.
 
-On a separate copy the official CLI retained a single page. The test archive excluded version history. The resulting file opened in both clients. SHA-256 confirmed the original file was unchanged. Before enabling large projects, measure full import and opening memory and verify fonts and images on every page.
+With [compact node kinds](../scripts/compact-kind.patch) and the 320 MiB limit, the same archive imported in 23.5 seconds on the local arm64 test host. The server and API containers together reached about 2.9 GiB in one-second samples during import. Individual cgroup memory peaks across import, thumbnail rendering and opening were 2.15 GiB for FigCraft and 1.84 GiB for the API, measured at different times. Neither container recorded an OOM kill. These are measurements from one run, not capacity guarantees.
+
+- The import revoked both initial links. Repeating the upload returned HTTP 409. The worker preview opened all five pages.
+- A stock Desktop 0.21.0 profile exported the live document before edits. All 51,987 layer IDs and names matched, as did the page structure, 243 styles, variables, six font records and per-page font references. All 342 image files matched byte for byte. The check compares font metadata and does not guarantee local font availability on every machine.
+- A new test layer persisted after restarting the isolated FigCraft service and joining with a fresh Desktop profile. The catalog regenerated its card at revision 2. The original archive’s SHA-256 stayed unchanged. Earlier local versions are outside the live document.
+- Run `bun run test:large` to exercise the large-snapshot path with generated repeated vectors. Set `TEST_ARCHIVE` to a trusted local file with a visible cover to repeat the upload and browser checks with that design. The export comparison and restart were separate checks.
 
 Live preview loads document state from the server. Import extracts `thumbnail.png` when present. Opening the catalog triggers thumbnail checks. After building, run the following command to test live edits through the local CLI.
 

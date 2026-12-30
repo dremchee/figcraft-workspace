@@ -38,8 +38,9 @@ async function source(id: string) {
     !Number.isSafeInteger(seq) ||
     seq < 0 ||
     log.size < 13 ||
-    log.size > 256 * 1024 ** 2 ||
-    snapshot.size > 512 * 1024 ** 2
+    // FigCraft 0.21 caps replay logs at max_file_mb and compacted snapshots at twice that.
+    log.size > 320 * 1024 ** 2 ||
+    snapshot.size > 640 * 1024 ** 2
   )
     throw Error('Invalid FigCraft state')
   return { seq, logSize: log.size, stamp: [seq, snapshot.mtimeMs, log.mtimeMs, log.size].join(':') }

@@ -6,7 +6,7 @@ if [[ "${1:-}" = --if-needed ]]; then
   wasm=client/public/viewer/engine.wasm.bin
   if [[ -s "$wasm" && -s client/public/viewer/engine.js ]]; then
     rebuild=false
-    for source in viewer/src/lib.rs viewer/Cargo.toml viewer/Cargo.lock viewer/worker-transport.py scripts/build-viewer.sh; do
+    for source in viewer/src/lib.rs viewer/Cargo.toml viewer/Cargo.lock viewer/worker-transport.py scripts/build-viewer.sh scripts/figcraft-source.sh scripts/compact-kind.patch; do
       if [[ "$source" -nt "$wasm" ]]; then rebuild=true; break; fi
     done
     if [[ "$rebuild" = false ]]; then exit 0; fi
@@ -30,8 +30,7 @@ fetch_archive() {
     tar -xzf "$asset" -C "$cache"
   fi
 }
-fetch_archive fig.tar.gz https://codeload.github.com/storytold/figcraft/tar.gz/refs/tags/v0.21.0 \
-  1a83289567de6ec860426f3020d9d572a42180b6744894024b0dc6466a112527 figcraft-0.21.0
+bash scripts/figcraft-source.sh
 fetch_archive fonts.tar.gz "https://codeload.github.com/storytold/craft-fonts/tar.gz/$fonts" \
   7e3f036238f9be9f11aa886b4ae067915a9d3d7fc34a9edef459c4371d0f365c "craft-fonts-$fonts"
 tool=wasm-bindgen-0.2.129-aarch64-apple-darwin

@@ -4,4 +4,5 @@ public_url = "ws://127.0.0.1:4180/ws/"
 web_url = "http://127.0.0.1:4180/figcraft/"
 open_publish = false
 team_publish = false
-max_file_mb = 256
+# Expanded collaboration state, independent of the 50 MiB upload cap.
+max_file_mb = 320

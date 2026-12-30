@@ -2,6 +2,12 @@
 
 Caddy serves Vue and official FigCraft Web assets, proxies HTTP to Nitro and routes WebSockets to FigCraft Server. The local stack binds its external port to loopback. The client and API share types and Zod schemas in `shared/src`.
 
+## Import memory
+
+FigCraft 0.21.0 stores shared vector paths and instance overrides compactly in an archive. Publication expands them into individual layer changes. The [Workspace patch](../scripts/compact-kind.patch) holds each created node’s kind in the original binary protocol’s JSON text representation. Copies share the string. FigCraft still validates incoming JSON and decodes each kind when applying the change. Desktop needs no modification. The same code reads existing snapshots and journals.
+
+An API process runs one archive publication at a time. An overlapping upload returns HTTP 429. Publication failures release the slot, and oversized snapshots return HTTP 413. POST requests and thumbnail refreshes use longer Bun idle timeouts. Link issuance can wait behind a cold load of a large document.
+
 ## Browser navigation
 
 [Vue Router](../client/src/router.ts) uses browser history. Caddy falls back to `index.html` for direct visits to Workspace pages. The API, WebSocket and FigCraft Web handlers take precedence.

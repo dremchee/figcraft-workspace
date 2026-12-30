@@ -17,6 +17,8 @@ trap cleanup EXIT
 compose up -d --wait --wait-timeout 60 || { compose logs --tail 8 api; exit 1; }
 if [[ "${1:-}" = admin ]]; then
   WORKSPACE_COMPOSE_FILE="$dir/compose.yaml" bun tests/integration/admin.mjs
+elif [[ "${1:-}" = large ]]; then
+  bun tests/integration/large-import.mjs
 elif [[ "${1:-}" = desktop ]]; then
   bun tests/integration/workspace.mjs
 else

@@ -269,6 +269,7 @@ export default {
   'errors.format': 'Formato de solicitud no válido',
   'errors.signOut': 'Primero cierra sesión',
   'errors.input': 'Revisa los datos introducidos',
+  'errors.importBusy': 'Se está importando otro diseño. Vuelve a intentarlo en un minuto.',
   'errors.snapshot': 'La captura es demasiado grande. Prueba a importar una página.',
   'errors.size': 'El archivo debe tener entre 1 byte y 50 MiB',
   'errors.archive': 'Se requiere un archivo de FigCraft',

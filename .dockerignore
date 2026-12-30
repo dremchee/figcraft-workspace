@@ -7,6 +7,8 @@
 !scripts/
 !scripts/build-viewer.sh
 !scripts/figcraft-release.sh
+!scripts/figcraft-source.sh
+!scripts/compact-kind.patch
 !viewer/
 !client/
 !shared/

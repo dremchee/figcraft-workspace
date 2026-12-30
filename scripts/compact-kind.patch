@@ -1,0 +1,69 @@
+--- a/crates/collab/src/change.rs
++++ b/crates/collab/src/change.rs
+@@ -55,2 +55,34 @@
+         if d.is_human_readable() { serde_json::Value::deserialize(d).map(Json) } else { d.deserialize_str(Text) }
++    }
++}
++
++/// Workspace: keep a node's kind in its existing canonical wire form between
++/// encoding and application. A large vector repeated by many instances would
++/// otherwise keep a JSON object tree per instance per snapshot copy.
++#[derive(Clone, Debug, PartialEq)]
++pub struct StoredKind(std::sync::Arc<str>);
++
++impl StoredKind {
++    pub(crate) fn pack(kind: Json) -> Result<Self, Error> {
++        serde_json::to_string(&kind.0).map(|s| Self(s.into())).map_err(|e| Error::Encode(e.to_string()))
++    }
++
++    pub(crate) fn unpack(&self) -> Result<Json, Error> {
++        serde_json::from_str(&self.0).map(Json).map_err(|e| Error::Invalid(e.to_string()))
++    }
++}
++
++impl Serialize for StoredKind {
++    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
++        if s.is_human_readable() {
++            self.unpack().map_err(serde::ser::Error::custom)?.serialize(s)
++        } else {
++            s.serialize_str(&self.0)
++        }
++    }
++}
++
++impl<'de> Deserialize<'de> for StoredKind {
++    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
++        Self::pack(Json::deserialize(d)?).map_err(serde::de::Error::custom)
+     }
+@@ -65,3 +97,3 @@
+     /// property that differs from a new node of that type.
+-    Create { id: NodeId, kind: Json, parent: Option<NodeId>, position: String, props: Vec<(Prop, Json)> },
++    Create { id: NodeId, kind: StoredKind, parent: Option<NodeId>, position: String, props: Vec<(Prop, Json)> },
+     /// Property `prop` of node `id` is now `value`.
+--- a/crates/collab/src/history.rs
++++ b/crates/collab/src/history.rs
+@@ -315,3 +315,3 @@
+         let made = self.nodes.values().flat_map(|s| s.iter().flatten()).filter_map(|c| match c {
+-            Change::Create { kind, .. } => main(kind),
++            Change::Create { kind, .. } => main(&kind.unpack().ok()?),
+             _ => None,
+--- a/crates/collab/src/replica.rs
++++ b/crates/collab/src/replica.rs
+@@ -246,3 +246,4 @@
+                 let has_guid = props.iter().any(|(p, _)| *p == Prop::Guid);
+-                let kind_value = kind;
++                let kind = kind.unpack()?;
++                let kind_value = &kind;
+                 let kind: NodeKind = kind.read("kind")?;
+@@ -421,3 +422,3 @@
+     }
+-    Ok(Change::Create { id: n.id, kind: Json::of(&n.kind)?, parent: n.parent, position: key.to_string(), props })
++    Ok(Change::Create { id: n.id, kind: crate::change::StoredKind::pack(Json::of(&n.kind)?)?, parent: n.parent, position: key.to_string(), props })
+ }
+--- a/crates/collab/src/server.rs
++++ b/crates/collab/src/server.rs
+@@ -2139,3 +2139,3 @@
+             Change::Create { kind, position, props, .. } => {
+-                props.iter().map(|(_, v)| 16 + json(&v.0)).fold(64 + json(&kind.0) + position.len(), usize::saturating_add)
++                props.iter().map(|(_, v)| 16 + json(&v.0)).fold(64 + kind.unpack().map_or(usize::MAX / 2, |v| json(&v.0)) + position.len(), usize::saturating_add)
+             }

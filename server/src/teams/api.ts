@@ -6,7 +6,7 @@ import type { RequestContext } from '../log.ts'
 import { auth, db, locked, origin } from '../db/index.ts'
 import { links, session, user } from '../db/schema.ts'
 import { checkMultipartLength, checkUpload, checkUploadSize, importName, InvalidArchive } from '../documents/files.ts'
-import { SnapshotTooLarge } from '../adapters/figcraft/bridge.ts'
+import { ImportBusy, SnapshotTooLarge } from '../adapters/figcraft/bridge.ts'
 import { catalog, Failure, thumbnail, type Actor } from './access.ts'
 import { inbox, readNotifications } from './notifications.ts'
 import { create } from './create.ts'
@@ -120,6 +120,7 @@ export async function api(req: Request, context: RequestContext) {
   } catch (e) {
     if (e instanceof Failure) return fail(e.status, e.code)
     if (e instanceof SyntaxError || e instanceof z.ZodError) return fail(400, 'errors.input')
+    if (e instanceof ImportBusy) return fail(429, 'errors.importBusy')
     if (e instanceof SnapshotTooLarge) return fail(413, 'errors.snapshot')
     if (e instanceof RangeError) return fail(413, 'errors.size')
     if (e instanceof InvalidArchive) return fail(400, 'errors.archive')

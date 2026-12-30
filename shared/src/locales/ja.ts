@@ -266,6 +266,7 @@ export default {
   'errors.format': 'リクエストの形式が無効です',
   'errors.signOut': '先にログアウトしてください',
   'errors.input': '入力内容を確認してください',
+  'errors.importBusy': '別のデザインをインポート中です。1 分後にもう一度お試しください。',
   'errors.snapshot': 'スナップショットが大きすぎます。1 ページだけインポートしてください。',
   'errors.size': '1 バイトから 50 MiB までのファイルを選択してください',
   'errors.archive': 'FigCraft アーカイブが必要です',

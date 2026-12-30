@@ -29,7 +29,7 @@ bun ci
 bun run check:fast
 ```
 
-For local builds and integration tests, install Python 3 and rustup. The scripts use Bash, curl, tar, gzip, unzip, shasum and OpenSSL. The development stack mounts local build outputs into the containers. Skip the rustup command if compatible artifacts are already in `client/public/viewer/` and `.local/release/thumbnails/`.
+For local builds and integration tests, install Python 3 and rustup. The scripts use Bash, curl, tar, patch, gzip, unzip, shasum and OpenSSL. The development stack mounts local build outputs into the containers. Skip the rustup command if compatible artifacts are already in `client/public/viewer/` and `.local/release/thumbnails/`.
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
@@ -37,7 +37,7 @@ bun run local:up
 bun run workspace doctor
 ```
 
-The startup script downloads the [official FigCraft 0.21.0 releases](https://github.com/storytold/figcraft/releases/tag/v0.21.0), verifies SHA-256 checksums and starts the stack. The internal `bun /app/manage.mjs init` command runs migrations and creates the owner, team and project once. Set `OWNER_EMAIL` before the first run to change the initial address. Subsequent runs preserve user data and settings.
+The startup script verifies the [FigCraft 0.21.0](https://github.com/storytold/figcraft/releases/tag/v0.21.0) sources and Web archive against pinned SHA-256 checksums. Docker builds the collaboration server and its CLI with a [memory optimization](scripts/compact-kind.patch) for large designs. FigCraft Desktop stays unchanged. The internal `bun /app/manage.mjs init` command runs migrations and creates the owner, team and project once. Set `OWNER_EMAIL` before the first run to change the initial address. Subsequent runs preserve user data and settings.
 
 Run `bun run local:up` again after source changes to rebuild and restart the stack. For a restart without rebuilding, use `bun run workspace stop` and `bun run workspace start`. The standalone `bun run dev` command starts Vite and Nitro without the database or authentication setup. Use the Docker stack for sign-in and collaboration.
 
@@ -163,7 +163,9 @@ Choose **Remember my choice** to skip this dialog on this device. To restore it,
 
 **Preview**, `/view/<id>` and guest links use the FigCraft engine in a worker. Drag, use the trackpad, hold Ctrl/⌘ while scrolling or use the zoom controls. The viewer shows an overview first, refines details and reuses tiles in tab memory. Unsupported browsers or startup failures fall back to FigCraft Web with the same view permission. Add `?engine=web` before the URL fragment to force this mode.
 
-Uploads are limited to 50 MiB. Complex files can exceed server snapshot or available memory limits. Opening or refreshing the catalog checks design revisions. Cards use the designated FigCraft cover or the first visible frame, including frames in sections. Tall pages show the top portion. A fresh thumbnail replaces the cached one as soon as it renders. Edits still waiting to sync appear on a later check. Thumbnails live under `.local/runtime/thumbnails/` with relative paths in PostgreSQL. API startup migrates old thumbnails automatically. Renaming only changes the catalog name.
+The upload limit is 50 MiB per archive. The expanded collaboration snapshot can reach 320 MiB. Repeated vector paths and component instances can make that snapshot much larger than the archive. Workspace imports one archive at a time per API process. If another import is in progress, retry after it finishes. Publishing imports the current document. Keep the original archive for its local version history.
+
+Opening or refreshing the catalog checks design revisions. Cards use the designated FigCraft cover or the first visible frame, including frames in sections. Tall pages show the top portion. A fresh thumbnail replaces the cached one as soon as it renders. Edits still waiting to sync appear on a later check. Thumbnails live under `.local/runtime/thumbnails/` with relative paths in PostgreSQL. API startup migrates old thumbnails automatically. Renaming only changes the catalog name.
 
 The local stack is accessible only from this computer. Public deployment still requires HTTPS/WSS, email verification and operational preparation. See [deployment](deploy/README.md).
 
@@ -184,9 +186,10 @@ ESLint checks Vue templates, TypeScript and JavaScript. Prettier handles those f
 | `bun run check:fast`                                                         | Lint, formatting, type checks, unit tests and Workspace configuration validation                                                            |
 | `bun run check`                                                              | Fast checks plus client, WebAssembly viewer, API and management builds                                                                      |
 | `bun run test`                                                               | Offline unit tests                                                                                                                          |
-| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" bun run test:cli` | Official CLI in Docker with temporary data and networking disabled                                                                          |
+| `FIGCRAFT_SERVER_BIN="$PWD/.local/release/figcraft-server" bun run test:cli` | Workspace build of the FigCraft CLI in Docker with temporary data and networking disabled                                                   |
 | `bun run test:admin`                                                         | Workspace CLI, consistent backups, corrupt backup rejection and restored access                                                             |
 | `bun run test:teams`                                                         | Permissions and invitations with PostgreSQL, FigCraft Server and Chrome                                                                     |
+| `bun run test:large`                                                         | Import a generated design over 256 MiB expanded, or set `TEST_ARCHIVE` to a .figcraft file. Check duplicates, thumbnail and live preview.   |
 | `bun run test:workspace`                                                     | Chrome sync with a temporary FigCraft Desktop profile on macOS                                                                              |
 | `TEST_DOCUMENT=<ID> bun tests/integration/preview.mjs`                       | Scroll, zoom and pan measurements in Chrome against an existing design on the primary local stack. Replace `<ID>` with the ID from its URL. |
 | `bun run --filter @workspace/server db:generate`                             | Generate migrations after Drizzle schema changes                                                                                            |

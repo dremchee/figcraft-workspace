@@ -266,6 +266,7 @@ export default {
   'errors.format': 'Invalid request format',
   'errors.signOut': 'Sign out first',
   'errors.input': 'Check your input',
+  'errors.importBusy': 'Another design is being imported. Try again in a minute.',
   'errors.snapshot': 'Snapshot too large. Try importing a single page.',
   'errors.size': 'File size must be between 1 byte and 50 MiB',
   'errors.archive': 'A FigCraft archive is required',

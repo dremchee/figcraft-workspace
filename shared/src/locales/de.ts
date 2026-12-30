@@ -267,6 +267,7 @@ export default {
   'errors.format': 'Ungültiges Anfrageformat',
   'errors.signOut': 'Melde dich zuerst ab',
   'errors.input': 'Prüfe deine Eingaben',
+  'errors.importBusy': 'Ein anderes Design wird importiert. Versuche es in einer Minute erneut.',
   'errors.snapshot': 'Snapshot zu groß. Importiere eine einzelne Seite.',
   'errors.size': 'Dateigröße muss zwischen 1 Byte und 50 MiB liegen',
   'errors.archive': 'FigCraft-Archiv erforderlich',
